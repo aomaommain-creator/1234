@@ -351,7 +351,7 @@
                      class="p-3 rounded-xl border flex flex-col gap-1 text-sm bg-slate-50 border-slate-100">
                   <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
                     <span>บิลที่ {{ idx + 1 }}</span>
-                    <span v-if="b.isWonPrize && b.isDeduct" class="text-[11px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded">[หักรับรางวัลแล้ว]</span>
+                    <span v-if="isBillDeducted(b)" class="text-[11px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded">[หักรับรางวัลแล้ว]</span>
                   </div>
                   <div class="flex justify-between items-center font-bold text-slate-800">
                     <span>ปกติ: ฿{{ formatNum(b.normalAmount) }}</span>
@@ -833,7 +833,7 @@
           const disc = c ? (Number(c.normalDiscount) || 0) : 0;
           const net = (n * (1 - disc / 100)) + r;
           netAll += net;
-          if (b.isPaid || (b.isWonPrize && b.isDeduct)) paidNet += net;
+          if (b.isPaid || this.isBillDeducted(b)) paidNet += net;
           else unpaidNet += net;
         });
         boss = gross * 0.70;
@@ -923,6 +923,14 @@
       showToast(msg) { this.toastMessage = msg; setTimeout(() => this.toastMessage = '', 3000); },
       toggleTheme() { this.isDark = !this.isDark; document.body.classList.toggle('dark-mode', this.isDark); },
       formatNum(v) { return Math.ceil(Number(v || 0)).toLocaleString('th-TH'); },
+      isBillDeducted(b) {
+        if (!b) return false;
+        const linkedPrizes = b.id ? (this.currentPeriod.prizes || []).filter(pz => pz.billId === b.id) : [];
+        if (linkedPrizes.length > 0) {
+          return linkedPrizes.some(pz => Boolean(pz.isDeduct));
+        }
+        return Boolean(b.isWonPrize && b.isDeduct);
+      },
       toggleProfitChart() {
         this.showProfitChart = !this.showProfitChart;
         if (this.showProfitChart && this.selectedProfitPeriodIds.length === 0 && this.selectedPeriodId) {
@@ -1004,7 +1012,7 @@
           const byCustomer = {};
           (p.bills || []).forEach(b => {
             if (!b.customerName) return;
-            if (b.isPaid || (b.isWonPrize && b.isDeduct)) return;
+            if (b.isPaid || this.isBillDeducted(b)) return;
             const name = b.customerName.trim();
             const c = this.customers.find(x => x.name && x.name.trim() === name);
             const disc = c ? (Number(c.normalDiscount) || 0) : 0;
@@ -1192,7 +1200,7 @@
           const net = normalVal * (1 - disc / 100);
           grossAll += normalVal;
           nNet += net;
-          if (!b.isPaid && !(b.isWonPrize && b.isDeduct)) {
+          if (!b.isPaid && !this.isBillDeducted(b)) {
             settled = false;
             unpaid += net;
             grossUnpaid += normalVal;
