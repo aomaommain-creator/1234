@@ -256,7 +256,6 @@
                 <th class="py-3 px-4 text-right">ค้างเก่า</th>
                 <th class="py-3 px-4 text-right">ยอดรวมต้องชำระ</th>
                 <th class="py-3 px-4 text-center">สถานะชำระเงิน</th>
-                <th class="py-3 px-4 text-center">ตัดยอด</th>
                 <th class="py-3 px-4 text-center">เปิดบิล</th>
               </tr>
             </thead>
@@ -271,12 +270,6 @@
                           :class="getCustomerSummary(cName).isFullyPaid ? 'bg-emerald-500 text-white shadow-md' : 'neu-flat text-slate-600'"
                           class="px-3 py-1.5 rounded-xl text-xs font-bold transition mx-auto active:scale-95">
                     {{ getCustomerSummary(cName).isFullyPaid ? 'จ่ายแล้ว' : 'ติ๊กชำระ' }}
-                  </button>
-                </td>
-                <td class="py-3.5 px-4 text-center">
-                  <button @click="cutOffCustomerBalance(cName)"
-                          class="px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 text-rose-600 hover:bg-rose-500 hover:text-white transition mx-auto active:scale-95">
-                    ตัดยอด
                   </button>
                 </td>
                 <td class="py-3.5 px-4 text-center">
@@ -298,9 +291,6 @@
             </select>
           </div>
           <div class="flex items-center gap-2">
-            <button @click="cutOffCustomerBalance(selectedCustomerBill)" class="px-4 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold shadow-md hover:opacity-95 transition">
-              ตัดยอดลูกค้าคนนี้
-            </button>
             <button @click="saveDashboardBillImage" :disabled="isSavingImg" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-pink-500 text-white text-xs font-bold shadow-md">
               {{ isSavingImg ? 'กำลังบันทึก...' : 'บันทึกรูปบิลส่งลูกค้า' }}
             </button>
@@ -1006,19 +996,6 @@
         });
 
         this.showToast(addedCount > 0 ? `ดึงยอดค้างลูกค้ามาสรุปแล้ว ${addedCount} รายการ` : 'ไม่มียอดค้างใหม่เพิ่มเติม');
-      },
-      cutOffCustomerBalance(name) {
-        if (!name) return;
-        const target = name.trim();
-        this.getCustomerBills(target).forEach(b => {
-          b.isPaid = true;
-        });
-        (this.currentPeriod.overdues || []).forEach(od => {
-          if (od.customerName && od.customerName.trim() === target) {
-            od.isPaid = true;
-          }
-        });
-        this.showToast(`ตัดยอดของคุณ ${target} เรียบร้อยแล้ว`);
       },
       addOverdueRow() {
         if (!this.currentPeriod.overdues) this.currentPeriod.overdues = [];
