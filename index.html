@@ -94,7 +94,7 @@
       <nav class="hidden md:flex items-center gap-1 neu-inset p-1 rounded-2xl border border-white/40 dark:border-white/5">
         <button v-for="tab in tabs" :key="tab.id" @click="currentTab = tab.id"
                 :class="currentTab === tab.id ? 'neu-flat text-indigo-600 dark:text-sky-400 font-black' : 'text-slate-500 hover:text-slate-800 dark:hover:text-white font-medium'"
-                class="px-3.5 py-1.5 rounded-xl text-xs transition-all flex items-center gap-1.5">
+                class="px-3 py-1.5 rounded-xl text-xs transition-all flex items-center gap-1.5">
           <i :class="tab.icon"></i><span>{{ tab.name }}</span>
         </button>
       </nav>
@@ -159,7 +159,7 @@
         </div>
       </div>
 
-      <!-- 3. กราฟนักซิ่งทำกำไรสูงสุด -->
+      <!-- กราฟนักซิ่งทำกำไรสูงสุด -->
       <div v-if="showProfitChart" class="glass-panel p-5 md:p-6 rounded-3xl space-y-5 border-2 border-indigo-400/30 dark:border-sky-400/30 shadow-xl transition-all">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
           <div class="flex items-center gap-2.5">
@@ -171,7 +171,7 @@
                 🏆 RACE BAR CHART : นักซิ่งทำกำไรสูงสุด
               </h3>
               <p class="text-[11px] text-indigo-600 dark:text-sky-400 font-semibold">
-                เลือกช่วงงวดได้ตามต้องการ และแสดงตัวเลขกำไรปกติกับกำไรโบนัสใต้แท่งกราฟชัดเจน
+                เลือกงวดได้ตามต้องการ และแสดงตัวเลขกำไรปกติกับกำไรโบนัสใต้แท่งกราฟจุดเดียว
               </p>
             </div>
           </div>
@@ -181,7 +181,6 @@
             <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-md bg-pink-400"></span><span class="text-slate-600 dark:text-slate-300">กำไรโบนัส</span></div>
           </div>
 
-          <!-- ตัวเลือกช่วงงวดกลับมาครบ -->
           <div class="flex flex-wrap items-center gap-1.5 neu-inset p-1 rounded-2xl">
             <button @click="setProfitScope('current')"
                     :class="profitScope === 'current' ? 'neu-flat text-indigo-600 font-bold' : 'text-slate-400'"
@@ -195,7 +194,6 @@
           </div>
         </div>
 
-        <!-- รายการติ๊กเลือกงวดเมื่อเลือก "เลือกงวดเอง" -->
         <div v-if="profitScope === 'custom'" class="neu-inset p-3 rounded-2xl flex flex-wrap items-center gap-2 text-xs">
           <span class="font-bold text-slate-500 mr-1">เลือกงวดที่ต้องการรวม:</span>
           <label v-for="p in periods" :key="p.id"
@@ -212,7 +210,6 @@
               <div v-for="(item, rank) in customerProfitRankings" :key="item.name" class="flex flex-col items-center h-full justify-end group shrink-0 w-28">
                 <div v-if="rank === 0" class="mb-1 animate-bounce"><span class="text-base">🚀</span></div>
 
-                <!-- แท่งคู่แนวตั้ง (ไม่แสดงตัวเลขซ้ำด้านบน) -->
                 <div class="flex items-end gap-1.5 h-40">
                   <div class="w-7 rounded-t-lg bg-gradient-to-t from-indigo-600 to-indigo-400 animate-boost flex flex-col justify-start items-center pt-1 shadow"
                        :style="{ height: getVerticalBarHeight(item.salesProfit) + '%' }"></div>
@@ -220,7 +217,6 @@
                        :style="{ height: getVerticalBarHeight(item.bonusProfit) + '%' }"></div>
                 </div>
 
-                <!-- แสดงตัวเลขด้านล่างแท่งกราฟจุดเดียวชัดเจน -->
                 <div class="text-center mt-2 w-full">
                   <span class="text-xs block font-black text-slate-800 dark:text-white truncate">{{ item.name }}</span>
                   <span class="text-[10px] block font-extrabold px-1.5 py-0.5 rounded-md mt-0.5"
@@ -280,7 +276,7 @@
         </div>
       </div>
 
-      <!-- 2. บิลแจ้งสรุปยอดชำระ ปรับขนาดใหญ่ขึ้นอีก 1 ระดับ -->
+      <!-- บิลแจ้งสรุปยอดชำระ -->
       <div v-if="selectedCustomerBill" class="glass-panel p-6 md:p-8 rounded-3xl space-y-6">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/50 dark:border-white/5 no-print">
           <div class="flex items-center gap-2">
@@ -346,7 +342,12 @@
                 <span class="font-bold">-฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalDiscountAmount) }}</span>
               </div>
               <div class="flex justify-between text-amber-600">
-                <span>ยอดค้างเก่า:</span>
+                <span>
+                  ยอดค้างเก่า
+                  <span v-if="getCustomerOverdueSummary(selectedCustomerBill).hasNoDiscount" class="text-rose-600 font-bold">
+                    (เกินกำหนดไม่ได้รับส่วนลด)
+                  </span>:
+                </span>
                 <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).overdueUnpaid) }}</span>
               </div>
               <div class="pt-3.5 border-t border-slate-200 flex justify-between items-center">
@@ -363,7 +364,7 @@
       </div>
     </section>
 
-    <!-- 1. หน้าบันทึกบิล: ตรึงหัวคอลัมน์ + รองรับหลายรางวัล + ยึดการตั้งค่าหักค่าหวยประจำตัว -->
+    <!-- 2. หน้าบันทึกบิล -->
     <section v-if="currentTab === 'entry'" class="space-y-4">
       <div class="glass-panel p-4 rounded-3xl flex justify-between items-center">
         <input v-model="newPeriodName" placeholder="ชื่องวดใหม่ เช่น 1.12.69" class="neu-inset px-3.5 py-1.5 rounded-xl text-xs outline-none">
@@ -512,7 +513,76 @@
       </div>
     </section>
 
-    <!-- 4. ถูกรางวัล (Prizes) -->
+    <!-- 4. หน้าต่างค้างชำระ / ค้างเก่า (Overdues) -->
+    <section v-if="currentTab === 'overdues'" class="space-y-4">
+      <div class="glass-panel p-5 rounded-3xl space-y-3">
+        <div class="flex flex-wrap justify-between items-center gap-2">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
+              <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> รายการค้างชำระ / ค้างเก่า (งวด {{ currentPeriod.name }})
+            </h3>
+            <p class="text-[11px] text-slate-400">หากขึ้นสถานะเกินกำหนด 3 วัน (ไม่ได้รับส่วนลด) ระบบจะดึงยอดก่อนลดมาใช้คำนวณอัตโนมัติ</p>
+          </div>
+          <button @click="addOverdueRow" class="neu-flat px-3.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600">+ เพิ่มยอดค้างเก่า</button>
+        </div>
+
+        <div class="overflow-x-auto hide-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap">
+            <thead class="bg-black/5 text-slate-400 border-b">
+              <tr>
+                <th class="py-2.5 px-3">งวดต้นทาง</th>
+                <th class="py-2.5 px-3">ชื่อลูกค้า</th>
+                <th class="py-2.5 px-3 text-right">ยอดค้าง (หลังลด)</th>
+                <th class="py-2.5 px-3 text-right">ยอดก่อนลด</th>
+                <th class="py-2.5 px-3 text-center">เลยกำหนด (วัน)</th>
+                <th class="py-2.5 px-3 text-center">สถานะส่วนลด</th>
+                <th class="py-2.5 px-3 text-center">ชำระแล้ว?</th>
+                <th class="py-2.5 px-3 text-center">ลบ</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/40">
+              <tr v-for="(od, idx) in (currentPeriod.overdues || [])" :key="od.id || idx">
+                <td class="py-2 px-3">
+                  <input v-model="od.fromPeriodName" placeholder="เช่น 1.11.69" class="neu-inset w-24 p-1.5 rounded-lg font-bold outline-none">
+                </td>
+                <td class="py-2 px-3">
+                  <input list="cust-list" v-model="od.customerName" placeholder="ชื่อลูกค้า" class="neu-inset w-32 p-1.5 rounded-lg font-bold outline-none">
+                </td>
+                <td class="py-2 px-3 text-right">
+                  <input v-model.number="od.amount" type="number" class="neu-inset w-24 p-1.5 rounded-lg text-right font-bold outline-none">
+                </td>
+                <td class="py-2 px-3 text-right">
+                  <input v-model.number="od.grossAmount" type="number" :placeholder="formatNum(getOverdueGrossAmount(od))"
+                         class="neu-inset w-24 p-1.5 rounded-lg text-right font-bold text-amber-600 outline-none">
+                </td>
+                <td class="py-2 px-3 text-center">
+                  <input v-model.number="od.daysOverdue" type="number" min="0" class="neu-inset w-16 p-1.5 rounded-lg text-center font-bold outline-none">
+                </td>
+                <td class="py-2 px-3 text-center">
+                  <span v-if="isOverdueNoDiscount(od)" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-600 font-bold text-[11px]">
+                    เกินกำหนด 3 วัน (ไม่ได้รับส่วนลด)
+                  </span>
+                  <span v-else class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-600 font-bold text-[11px]">
+                    ได้รับส่วนลดปกติ
+                  </span>
+                </td>
+                <td class="py-2 px-3 text-center">
+                  <input type="checkbox" v-model="od.isPaid" class="w-4 h-4 rounded accent-emerald-500 cursor-pointer">
+                </td>
+                <td class="py-2 px-3 text-center">
+                  <button @click="removeOverdueRow(idx)" class="text-rose-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button>
+                </td>
+              </tr>
+              <tr v-if="!currentPeriod.overdues || currentPeriod.overdues.length === 0">
+                <td colspan="8" class="py-6 text-center text-slate-400">ยังไม่มีรายการค้างเก่าในงวดนี้</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. ถูกรางวัล (Prizes) -->
     <section v-if="currentTab === 'prizes'" class="space-y-4">
       <div class="glass-panel rounded-3xl overflow-hidden shadow-sm">
         <div class="p-4 border-b flex justify-between items-center">
@@ -565,7 +635,7 @@
       </div>
     </section>
 
-    <!-- 5. ใบสรุปโอนรางวัล -->
+    <!-- 6. ใบสรุปโอนรางวัล / การหักรับค่าหวย -->
     <section v-if="currentTab === 'payout'" class="space-y-4">
       <div class="glass-panel p-4 rounded-3xl flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -606,6 +676,12 @@
               <span>เงินรางวัลรายการนี้:</span>
               <span class="font-bold text-emerald-600">฿{{ formatNum(item.wonPrize) }}</span>
             </div>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>สถานะการหักค่าหวย:</span>
+              <span class="font-bold" :class="item.isDeduct ? 'text-rose-500' : 'text-indigo-600'">
+                {{ item.isDeduct ? 'หักค่าหวย' : 'ไม่หักค่าหวย' }}
+              </span>
+            </div>
           </div>
           <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).detailedItems.length === 0"
                class="text-center text-slate-400 py-3">ไม่มีรายการรางวัล</div>
@@ -619,6 +695,10 @@
           <div class="flex justify-between text-rose-500 font-semibold">
             <span>หักค่าหวย:</span>
             <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost) }}</span>
+          </div>
+          <div class="flex justify-between text-emerald-600 font-semibold">
+            <span>ยอดรับรางวัล (ไม่หักค่าหวย):</span>
+            <span>฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).nonDeductPrize) }}</span>
           </div>
           <div class="pt-2 border-t flex justify-between items-center text-sm font-black bg-indigo-50 p-3.5 rounded-2xl">
             <span class="text-slate-800">ยอดสุทธิโอน:</span>
@@ -654,6 +734,7 @@
           { id: 'dashboard', name: 'แดชบอร์ด', icon: 'fa-solid fa-chart-pie' },
           { id: 'entry', name: 'บันทึกบิล', icon: 'fa-solid fa-file-invoice' },
           { id: 'customers', name: 'ลูกค้า', icon: 'fa-solid fa-user-group' },
+          { id: 'overdues', name: 'ค้างชำระ', icon: 'fa-solid fa-clock-rotate-left' },
           { id: 'prizes', name: 'ถูกรางวัล', icon: 'fa-solid fa-trophy' },
           { id: 'payout', name: 'โอนรางวัล', icon: 'fa-solid fa-money-bill-transfer' }
         ],
@@ -681,6 +762,7 @@
         this.customers.forEach(c => { if (c.name) names.add(c.name.trim()); });
         if (this.currentPeriod) {
           (this.currentPeriod.bills || []).forEach(b => { if (b.customerName) names.add(b.customerName.trim()); });
+          (this.currentPeriod.overdues || []).forEach(o => { if (o.customerName) names.add(o.customerName.trim()); });
           (this.currentPeriod.prizes || []).forEach(z => { if (z.customerName) names.add(z.customerName.trim()); });
         }
         const arr = Array.from(names);
@@ -810,7 +892,62 @@
         };
         return labels[type] || type || 'รางวัล';
       },
-      // ยึดการตั้งค่าหักค่าหวยประจำตัวของลูกค้าเสมอ
+      isOverdueNoDiscount(od) {
+        if (!od) return false;
+        return Boolean(od.isNoDiscount || od.expiredDiscount || (Number(od.daysOverdue) >= 3));
+      },
+      getOverdueGrossAmount(od) {
+        if (!od) return 0;
+        if (od.grossAmount !== undefined && od.grossAmount !== null && Number(od.grossAmount) > 0) {
+          return Number(od.grossAmount);
+        }
+        const baseAmount = Number(od.amount) || 0;
+        const cust = this.customers.find(c => c.name && od.customerName && c.name.trim() === od.customerName.trim());
+        const discPct = Number((od.discountPercent ?? cust?.normalDiscount) || 0);
+        if (discPct > 0 && discPct < 100) {
+          return baseAmount / (1 - discPct / 100);
+        }
+        return baseAmount;
+      },
+      getEffectiveOverdueAmount(od) {
+        if (!od || od.isPaid) return 0;
+        if (this.isOverdueNoDiscount(od)) {
+          return this.getOverdueGrossAmount(od);
+        }
+        return Number(od.amount) || 0;
+      },
+      getCustomerOverdueSummary(customerName) {
+        if (!customerName) return { total: 0, hasNoDiscount: false, details: [] };
+        const target = customerName.trim();
+        const list = (this.currentPeriod?.overdues || []).filter(
+          od => od.customerName && od.customerName.trim() === target && !od.isPaid
+        );
+        let total = 0;
+        let hasNoDiscount = false;
+        const details = list.map(od => {
+          const noDisc = this.isOverdueNoDiscount(od);
+          if (noDisc) hasNoDiscount = true;
+          const effectiveAmt = this.getEffectiveOverdueAmount(od);
+          total += effectiveAmt;
+          return { ...od, noDisc, effectiveAmt };
+        });
+        return { total, hasNoDiscount, details };
+      },
+      addOverdueRow() {
+        if (!this.currentPeriod.overdues) this.currentPeriod.overdues = [];
+        this.currentPeriod.overdues.push({
+          id: 'od_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+          fromPeriodName: '',
+          customerName: '',
+          amount: 0,
+          grossAmount: 0,
+          daysOverdue: 0,
+          isPaid: false
+        });
+      },
+      removeOverdueRow(idx) {
+        this.currentPeriod.overdues.splice(idx, 1);
+      },
       getCustomerDefaultDeduct(name) {
         if (!name) return true;
         const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
@@ -820,8 +957,7 @@
         (this.periods || []).forEach(p => {
           (p.bills || []).forEach(b => {
             if (b.customerName) {
-              const defDeduct = this.getCustomerDefaultDeduct(b.customerName);
-              b.isDeduct = defDeduct;
+              b.isDeduct = this.getCustomerDefaultDeduct(b.customerName);
             }
           });
           (p.prizes || []).forEach(pz => {
@@ -939,6 +1075,7 @@
       onPrizeTypeChange(pz) { this.updatePrizeRates(pz); },
       getCustomerSummary(name) {
         const bills = this.getCustomerBills(name);
+        const odSummary = this.getCustomerOverdueSummary(name);
         let nNet = 0, unpaid = 0, grossUnpaid = 0;
         let settled = true;
         bills.forEach(b => {
@@ -955,15 +1092,16 @@
         });
         const cObj = this.customers.find(x => x.name && x.name.trim() === name.trim());
         const discRate = cObj ? (Number(cObj.normalDiscount) || 0) : 0;
+        const overdueTotal = odSummary.total;
         return {
-          hasActivity: bills.length > 0,
+          hasActivity: bills.length > 0 || odSummary.details.length > 0,
           normalNet: nNet,
           runNet: 0,
           normalGrossUnpaid: grossUnpaid,
           normalDiscountAmount: grossUnpaid * (discRate / 100),
-          overdueUnpaid: 0,
-          totalPayable: unpaid,
-          isFullyPaid: settled && bills.length > 0
+          overdueUnpaid: overdueTotal,
+          totalPayable: unpaid + overdueTotal,
+          isFullyPaid: settled && bills.length > 0 && overdueTotal === 0
         };
       },
       getCustomerDiscount(name) {
@@ -975,7 +1113,7 @@
         this.showToast('อัปเดตสถานะชำระเงินแล้ว');
       },
       getCustomerPrizeCalculation(name) {
-        let totalC = 0, deductC = 0;
+        let totalC = 0, deductC = 0, nonDeductC = 0;
         const groupedByBill = new Map();
         const periodBills = this.currentPeriod.bills || [];
 
@@ -986,6 +1124,7 @@
             const won = amt * rate;
             totalC += won;
             if (p.isDeduct) deductC += won;
+            else nonDeductC += won;
 
             const billIdx = p.billId ? (periodBills.findIndex(b => b.id === p.billId) + 1) : 0;
             const key = p.billId || ('special_' + (p.id || Math.random()));
@@ -995,12 +1134,14 @@
               groupedByBill.set(key, {
                 billIndex: billIdx || 1,
                 tags: [tag],
-                wonPrize: won
+                wonPrize: won,
+                isDeduct: Boolean(p.isDeduct)
               });
             } else {
               const exist = groupedByBill.get(key);
               exist.tags.push(tag);
               exist.wonPrize += won;
+              exist.isDeduct = exist.isDeduct || Boolean(p.isDeduct);
             }
           }
         });
@@ -1008,12 +1149,14 @@
         const detailedItems = Array.from(groupedByBill.values()).map(g => ({
           billIndex: g.billIndex,
           formattedPrizeTag: g.tags.join(' '),
-          wonPrize: g.wonPrize
+          wonPrize: g.wonPrize,
+          isDeduct: g.isDeduct
         }));
 
         return {
           totalCustomerPrize: totalC,
           deductCurrentCost: deductC,
+          nonDeductPrize: nonDeductC,
           netPayoutToCustomer: totalC - deductC,
           detailedItems
         };
