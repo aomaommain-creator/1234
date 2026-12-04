@@ -351,6 +351,10 @@
 
             <div class="space-y-3 bg-slate-50 p-5 rounded-2xl border border-slate-100 text-sm">
               <div class="flex justify-between text-slate-600">
+                <span>ยอดไม่รวมส่วนลด:</span>
+                <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalGrossAll) }}</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
                 <span>ยอดรอชำระ (ก่อนลด):</span>
                 <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalGrossUnpaid) }}</span>
               </div>
@@ -1159,13 +1163,14 @@
       getCustomerSummary(name) {
         const bills = this.getCustomerBills(name);
         const odSummary = this.getCustomerOverdueSummary(name);
-        let nNet = 0, unpaid = 0, grossUnpaid = 0;
+        let nNet = 0, grossAll = 0, unpaid = 0, grossUnpaid = 0;
         let settled = true;
         bills.forEach(b => {
           const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
           const disc = c ? (Number(c.normalDiscount) || 0) : 0;
           const normalVal = Number(b.normalAmount) || 0;
           const net = normalVal * (1 - disc / 100);
+          grossAll += normalVal;
           nNet += net;
           if (!b.isPaid && !(b.isWonPrize && b.isDeduct)) {
             settled = false;
@@ -1180,6 +1185,7 @@
           hasActivity: bills.length > 0 || odSummary.details.length > 0,
           normalNet: nNet,
           runNet: 0,
+          normalGrossAll: grossAll,
           normalGrossUnpaid: grossUnpaid,
           normalDiscountAmount: grossUnpaid * (discRate / 100),
           overdueUnpaid: overdueTotal,
