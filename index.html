@@ -267,9 +267,6 @@
             <i class="fa-solid fa-users-viewfinder text-indigo-500"></i> ตารางสรุปยอดขายรายบุคคล (งวด {{ currentPeriod.name }})
           </h3>
           <div class="flex items-center gap-2">
-            <button @click="pullOverdueFromPreviousPeriod" class="neu-flat px-3 py-1.5 rounded-xl text-xs font-bold text-amber-600 hover:scale-105 transition flex items-center gap-1.5">
-              <i class="fa-solid fa-file-import"></i><span>ดึงยอดค้างลูกค้ามาสรุป</span>
-            </button>
             <span class="text-xs font-bold text-slate-400 neu-inset px-3 py-1 rounded-xl">แสดง {{ filteredCustomers.length }} คน</span>
           </div>
         </div>
@@ -561,9 +558,6 @@
             <p class="text-[11px] text-slate-400">หากขึ้นสถานะเกินกำหนด 3 วัน (ไม่ได้รับส่วนลด) ระบบจะดึงยอดก่อนลดมาใช้คำนวณอัตโนมัติ</p>
           </div>
           <div class="flex items-center gap-2">
-            <button @click="pullOverdueFromPreviousPeriod" class="neu-flat px-3.5 py-1.5 rounded-xl text-xs font-bold text-amber-600 flex items-center gap-1.5">
-              <i class="fa-solid fa-file-import"></i><span>ดึงยอดค้างลูกค้ามาสรุป</span>
-            </button>
             <button @click="addOverdueRow" class="neu-flat px-3.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600">+ เพิ่มยอดค้างเก่า</button>
           </div>
         </div>
