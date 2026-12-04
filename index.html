@@ -77,8 +77,8 @@
           <i class="fa-solid fa-gamepad"></i>
         </div>
         <div>
-          <h1 class="text-base font-black tracking-wide font-sans text-slate-900 dark:text-white uppercase leading-tight">PRESTIGE PRO</h1>
-          <p class="text-[10px] text-indigo-600 dark:text-sky-400 font-bold tracking-widest uppercase">ระบบบริหารยอดขาย & สรุปรางวัลสไตล์นีโอมอร์ฟิก</p>
+          <h1 class="text-base font-black tracking-wide font-sans text-slate-900 dark:text-white uppercase leading-tight">ผู้ช่วยของฉัน</h1>
+          <p class="text-[10px] text-indigo-600 dark:text-sky-400 font-bold tracking-widest uppercase">ระบบบริหารยอดขาย</p>
         </div>
       </div>
 
@@ -301,7 +301,7 @@
                   งวดประจำวันที่ {{ currentPeriod.name }} กำหนดชำระบิล *ชนงวด*
                 </p>
                 <p class="text-base font-bold leading-relaxed">
-                  <span class="text-rose-600">(หากชำระเกินกำหนดงวด จะไม่ได้รับส่วนลดเปอร์เซ็นต์ทุกกรณี)</span>
+                  <span class="text-rose-600">(หากชำระเกินกำหนด จะไม่ได้รับส่วนลดทุกกรณี)</span>
                 </p>
               </div>
             </div>
@@ -675,6 +675,10 @@
             <div class="flex justify-between text-[11px] text-slate-500">
               <span>เงินรางวัลรายการนี้:</span>
               <span class="font-bold text-emerald-600">฿{{ formatNum(item.wonPrize) }}</span>
+            </div>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>ยอดค่าหวยของบิลนี้:</span>
+              <span class="font-bold text-slate-700">฿{{ formatNum(item.billCost) }}</span>
             </div>
             <div class="flex justify-between text-[11px] text-slate-500">
               <span>สถานะการหักค่าหวย:</span>
@@ -1116,6 +1120,10 @@
         let totalC = 0, deductC = 0, nonDeductC = 0;
         const groupedByBill = new Map();
         const periodBills = this.currentPeriod.bills || [];
+        const cust = this.customers.find(x => x.name && name && x.name.trim() === name.trim());
+        const normDisc = cust ? (Number(cust.normalDiscount) || 0) : 0;
+        const runDisc = cust ? (Number(cust.runDiscount) || 0) : 0;
+        const countedDeductBillIds = new Set();
 
         (this.currentPeriod.prizes || []).forEach(p => {
           if (p.customerName && p.customerName.trim() === name.trim()) {
@@ -1123,18 +1131,31 @@
             const rate = Number(p.customerRate) || 0;
             const won = amt * rate;
             totalC += won;
-            if (p.isDeduct) deductC += won;
-            else nonDeductC += won;
+            if (!p.isDeduct) nonDeductC += won;
 
-            const billIdx = p.billId ? (periodBills.findIndex(b => b.id === p.billId) + 1) : 0;
+            const billObj = p.billId ? periodBills.find(b => b.id === p.billId) : null;
+            const billIdx = billObj ? (periodBills.indexOf(billObj) + 1) : 1;
             const key = p.billId || ('special_' + (p.id || Math.random()));
             const tag = `[${this.getPrizeTypeLabel(p.type)} = ${this.formatNum(amt)}]`;
 
+            let billLotteryCost = 0;
+            if (billObj) {
+              const nAmt = Number(billObj.normalAmount) || 0;
+              const rAmt = Number(billObj.runAmount) || 0;
+              billLotteryCost = (nAmt * (1 - normDisc / 100)) + (rAmt * (1 - runDisc / 100));
+            }
+
+            if (p.isDeduct && billObj && !countedDeductBillIds.has(billObj.id)) {
+              deductC += billLotteryCost;
+              countedDeductBillIds.add(billObj.id);
+            }
+
             if (!groupedByBill.has(key)) {
               groupedByBill.set(key, {
-                billIndex: billIdx || 1,
+                billIndex: billIdx,
                 tags: [tag],
                 wonPrize: won,
+                billCost: billLotteryCost,
                 isDeduct: Boolean(p.isDeduct)
               });
             } else {
@@ -1150,6 +1171,7 @@
           billIndex: g.billIndex,
           formattedPrizeTag: g.tags.join(' '),
           wonPrize: g.wonPrize,
+          billCost: g.billCost,
           isDeduct: g.isDeduct
         }));
 
