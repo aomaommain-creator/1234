@@ -409,7 +409,7 @@
         <div class="p-4 border-b border-slate-200/50 flex justify-between items-center">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider">รายการบิลในงวด (กด Enter เลื่อนลงอัตโนมัติ)</span>
-            <p class="text-[11px] text-slate-400">หัวตารางตรึงอยู่ด้านบนเมื่อเลื่อนดูรายการ • ติ๊ก "ถูกรางวัล" แล้วกด "+ เพิ่มรางวัลในบิลนี้" ได้หลายรางวัล</p>
+            <p class="text-[11px] text-slate-400">หัวตารางตรึงอยู่ด้านบนเมื่อเลื่อนดูรายการ • ลูกค้าที่ตั้งค่า "ไม่หักค่าหวย" จะไม่หักค่าหวยอัตโนมัติ</p>
           </div>
           <button @click="addEmptyBillRow" class="neu-flat px-3.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600">+ เพิ่มแถว</button>
         </div>
@@ -477,8 +477,14 @@
                   <span v-else class="text-slate-300">-</span>
                 </td>
                 <td class="py-2.5 px-3 text-center">
-                  <input v-if="b.isWonPrize" type="checkbox" v-model="b.isDeduct" @change="onBillDeductChange(b)"
-                         class="w-4 h-4 rounded accent-indigo-600 cursor-pointer">
+                  <template v-if="b.isWonPrize">
+                    <span v-if="!getCustomerDefaultDeduct(b.customerName)"
+                          class="px-2 py-0.5 rounded-lg bg-amber-500/15 text-amber-600 font-bold text-[10px]">
+                      ไม่หัก (ตามฐานลูกค้า)
+                    </span>
+                    <input v-else type="checkbox" v-model="b.isDeduct" @change="onBillDeductChange(b)"
+                           class="w-4 h-4 rounded accent-indigo-600 cursor-pointer">
+                  </template>
                   <span v-else class="text-slate-300">-</span>
                 </td>
                 <td class="py-2.5 px-3 text-center">
@@ -509,7 +515,7 @@
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-end pt-2">
           <div class="md:col-span-2"><label class="text-[11px] text-slate-400">เลขบัญชีลูกค้า</label><input v-model="customerForm.bankAccount" placeholder="ธนาคาร / เลขบัญชี" class="neu-inset w-full p-2.5 rounded-xl text-xs outline-none"></div>
           <div class="neu-inset p-3 rounded-2xl flex items-center justify-between">
-            <div><div class="text-xs font-bold">หักค่าหวยเมื่อถูกรางวัล?</div><div class="text-[10px] text-slate-400">ค่าเริ่มต้นของลูกค้าคนนี้</div></div>
+            <div><div class="text-xs font-bold">หักค่าหวยเมื่อถูกรางวัล?</div><div class="text-[10px] text-slate-400">หากไม่ติ๊ก จะไม่หักทุกบิลที่ถูกเสมอ</div></div>
             <input type="checkbox" v-model="customerForm.defaultDeduct" class="w-5 h-5 rounded accent-indigo-600 cursor-pointer">
           </div>
         </div>
@@ -624,7 +630,7 @@
         <div class="p-4 border-b flex justify-between items-center">
           <div>
             <h3 class="text-xs font-bold uppercase tracking-wider">รายการถูกรางวัล</h3>
-            <p class="text-[11px] text-slate-400">1 บิลลูกค้าสามารถเพิ่มและถูกได้หลายรางวัลพร้อมกัน</p>
+            <p class="text-[11px] text-slate-400">ลูกค้าที่ตั้งค่า "ไม่หักค่าหวย" จะไม่มีฟังก์ชันหักค่าหวยบิลถูก และระบบจะคงสถานะการติ๊กไว้เสมอ</p>
           </div>
           <button @click="addManualPrizeRow" class="neu-flat px-3 py-1.5 rounded-xl text-pink-500 text-xs font-bold">+ เพิ่มรางวัลใหม่</button>
         </div>
@@ -650,7 +656,13 @@
                     <option v-for="opt in getAvailableBillsForCustomer(pz.customerName)" :key="opt.id" :value="opt.id">{{ opt.label }}</option>
                   </select>
                 </td>
-                <td class="py-2.5 px-3 text-center"><input type="checkbox" v-model="pz.isDeduct" class="w-4 h-4 rounded accent-indigo-600"></td>
+                <td class="py-2.5 px-3 text-center">
+                  <span v-if="!getCustomerDefaultDeduct(pz.customerName)"
+                        class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-600 font-bold text-[10px]">
+                    ไม่หัก (ตามฐานลูกค้า)
+                  </span>
+                  <input v-else type="checkbox" v-model="pz.isDeduct" @change="onPrizeDeductChange(pz)" class="w-4 h-4 rounded accent-indigo-600 cursor-pointer">
+                </td>
                 <td class="py-2.5 px-3">
                   <select v-model="pz.type" @change="onPrizeTypeChange(pz)" class="neu-inset p-1 rounded outline-none text-xs">
                     <option value="2_DIGIT">2 ตัว</option>
@@ -725,6 +737,14 @@
           <div class="flex justify-between font-bold text-slate-700">
             <span>ยอดรางวัลรวม:</span>
             <span>฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).totalCustomerPrize) }}</span>
+          </div>
+          <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost > 0" class="flex justify-between text-indigo-600 font-semibold">
+            <span>หักค่าหวยบิลที่ถูกรางวัล:</span>
+            <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost) }}</span>
+          </div>
+          <div v-if="!getCustomerDefaultDeduct(selectedPrizeCustomer)" class="flex justify-between text-amber-600 font-semibold">
+            <span>หักค่าหวยบิลที่ถูก:</span>
+            <span>ไม่หัก (ตามฐานลูกค้า)</span>
           </div>
           <div class="flex justify-between text-amber-600 font-semibold">
             <span>
@@ -923,13 +943,51 @@
       showToast(msg) { this.toastMessage = msg; setTimeout(() => this.toastMessage = '', 3000); },
       toggleTheme() { this.isDark = !this.isDark; document.body.classList.toggle('dark-mode', this.isDark); },
       formatNum(v) { return Math.ceil(Number(v || 0)).toLocaleString('th-TH'); },
+      toBool(v, fallback = true) {
+        if (v === undefined || v === null || v === '') return fallback;
+        if (typeof v === 'boolean') return v;
+        if (typeof v === 'string') return v.toLowerCase() !== 'false' && v !== '0';
+        return Boolean(v);
+      },
+      getCustomerDefaultDeduct(name) {
+        if (!name) return true;
+        const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
+        return c ? this.toBool(c.defaultDeduct, true) : true;
+      },
       isBillDeducted(b) {
         if (!b) return false;
+        if (b.customerName && !this.getCustomerDefaultDeduct(b.customerName)) return false;
         const linkedPrizes = b.id ? (this.currentPeriod.prizes || []).filter(pz => pz.billId === b.id) : [];
         if (linkedPrizes.length > 0) {
-          return linkedPrizes.some(pz => Boolean(pz.isDeduct));
+          return linkedPrizes.some(pz => this.toBool(pz.isDeduct, false));
         }
-        return Boolean(b.isWonPrize && b.isDeduct);
+        return Boolean(b.isWonPrize && this.toBool(b.isDeduct, false));
+      },
+      normalizeLoadedData() {
+        (this.customers || []).forEach(c => {
+          c.defaultDeduct = this.toBool(c.defaultDeduct, true);
+        });
+        (this.periods || []).forEach(p => {
+          (p.bills || []).forEach(b => {
+            b.isPaid = this.toBool(b.isPaid, false);
+            b.isWonPrize = this.toBool(b.isWonPrize, false);
+            if (b.customerName && !this.getCustomerDefaultDeduct(b.customerName)) {
+              b.isDeduct = false;
+            } else {
+              b.isDeduct = this.toBool(b.isDeduct, true);
+            }
+          });
+          (p.prizes || []).forEach(pz => {
+            if (pz.customerName && !this.getCustomerDefaultDeduct(pz.customerName)) {
+              pz.isDeduct = false;
+            } else {
+              pz.isDeduct = this.toBool(pz.isDeduct, true);
+            }
+          });
+          (p.overdues || []).forEach(od => {
+            od.isPaid = this.toBool(od.isPaid, false);
+          });
+        });
       },
       toggleProfitChart() {
         this.showProfitChart = !this.showProfitChart;
@@ -999,55 +1057,6 @@
         });
         return { total, hasNoDiscount, details };
       },
-      pullOverdueFromPreviousPeriod() {
-        const curIdx = this.periods.findIndex(p => p.id === this.selectedPeriodId);
-        if (curIdx === -1 || curIdx >= this.periods.length - 1) {
-          return this.showToast('ไม่พบงวดก่อนหน้าสำหรับดึงยอดค้าง');
-        }
-        if (!this.currentPeriod.overdues) this.currentPeriod.overdues = [];
-        let addedCount = 0;
-        const prevPeriods = this.periods.slice(curIdx + 1);
-
-        prevPeriods.forEach(p => {
-          const byCustomer = {};
-          (p.bills || []).forEach(b => {
-            if (!b.customerName) return;
-            if (b.isPaid || this.isBillDeducted(b)) return;
-            const name = b.customerName.trim();
-            const c = this.customers.find(x => x.name && x.name.trim() === name);
-            const disc = c ? (Number(c.normalDiscount) || 0) : 0;
-            const nAmt = Number(b.normalAmount) || 0;
-            const rAmt = Number(b.runAmount) || 0;
-            const gross = nAmt + rAmt;
-            const net = (nAmt * (1 - disc / 100)) + rAmt;
-            if (gross > 0 || net > 0) {
-              if (!byCustomer[name]) byCustomer[name] = { gross: 0, net: 0 };
-              byCustomer[name].gross += gross;
-              byCustomer[name].net += net;
-            }
-          });
-
-          Object.entries(byCustomer).forEach(([name, vals]) => {
-            const exists = this.currentPeriod.overdues.some(
-              od => od.customerName && od.customerName.trim() === name && od.fromPeriodName === p.name
-            );
-            if (!exists) {
-              this.currentPeriod.overdues.push({
-                id: 'od_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                fromPeriodName: p.name,
-                customerName: name,
-                amount: vals.net,
-                grossAmount: vals.gross,
-                daysOverdue: 0,
-                isPaid: false
-              });
-              addedCount++;
-            }
-          });
-        });
-
-        this.showToast(addedCount > 0 ? `ดึงยอดค้างลูกค้ามาสรุปแล้ว ${addedCount} รายการ` : 'ไม่มียอดค้างใหม่เพิ่มเติม');
-      },
       addOverdueRow() {
         if (!this.currentPeriod.overdues) this.currentPeriod.overdues = [];
         this.currentPeriod.overdues.push({
@@ -1063,25 +1072,6 @@
       removeOverdueRow(idx) {
         this.currentPeriod.overdues.splice(idx, 1);
       },
-      getCustomerDefaultDeduct(name) {
-        if (!name) return true;
-        const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
-        return c ? (c.defaultDeduct !== false) : true;
-      },
-      syncCustomerDeductSettings() {
-        (this.periods || []).forEach(p => {
-          (p.bills || []).forEach(b => {
-            if (b.customerName) {
-              b.isDeduct = this.getCustomerDefaultDeduct(b.customerName);
-            }
-          });
-          (p.prizes || []).forEach(pz => {
-            if (pz.customerName) {
-              pz.isDeduct = this.getCustomerDefaultDeduct(pz.customerName);
-            }
-          });
-        });
-      },
       onCustomerNameChangeInBill(b) {
         const defDeduct = this.getCustomerDefaultDeduct(b.customerName);
         b.isDeduct = defDeduct;
@@ -1093,9 +1083,17 @@
         });
       },
       onBillDeductChange(b) {
+        if (!this.getCustomerDefaultDeduct(b.customerName)) {
+          b.isDeduct = false;
+        }
         (this.currentPeriod.prizes || []).forEach(pz => {
           if (pz.billId === b.id) pz.isDeduct = b.isDeduct;
         });
+      },
+      onPrizeDeductChange(pz) {
+        if (!this.getCustomerDefaultDeduct(pz.customerName)) {
+          pz.isDeduct = false;
+        }
       },
       onPrizeCustomerChange(pz) {
         pz.isDeduct = this.getCustomerDefaultDeduct(pz.customerName);
@@ -1113,7 +1111,7 @@
       },
       addPrizeToBill(bill) {
         if (!this.currentPeriod.prizes) this.currentPeriod.prizes = [];
-        const defDeduct = bill.customerName ? this.getCustomerDefaultDeduct(bill.customerName) : (bill.isDeduct !== false);
+        const defDeduct = bill.customerName ? this.getCustomerDefaultDeduct(bill.customerName) : this.toBool(bill.isDeduct, true);
         bill.isDeduct = defDeduct;
         const newPz = {
           id: 'pz_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
@@ -1239,14 +1237,16 @@
         const countedDeductBillIds = new Set();
         const odSummary = this.getCustomerOverdueSummary(name);
         const overdueAmt = odSummary.total;
+        const allowDeduct = this.getCustomerDefaultDeduct(name);
 
         (this.currentPeriod.prizes || []).forEach(p => {
           if (p.customerName && p.customerName.trim() === name.trim()) {
             const amt = Number(p.amount) || 0;
             const rate = Number(p.customerRate) || 0;
             const won = amt * rate;
+            const effectiveDeduct = allowDeduct && this.toBool(p.isDeduct, false);
             totalC += won;
-            if (!p.isDeduct) nonDeductC += won;
+            if (!effectiveDeduct) nonDeductC += won;
 
             const billObj = p.billId ? periodBills.find(b => b.id === p.billId) : null;
             const billIdx = billObj ? (periodBills.indexOf(billObj) + 1) : 1;
@@ -1260,7 +1260,7 @@
               billLotteryCost = (nAmt * (1 - normDisc / 100)) + (rAmt * (1 - runDisc / 100));
             }
 
-            if (p.isDeduct && billObj && !countedDeductBillIds.has(billObj.id)) {
+            if (effectiveDeduct && billObj && !countedDeductBillIds.has(billObj.id)) {
               deductC += billLotteryCost;
               countedDeductBillIds.add(billObj.id);
             }
@@ -1271,13 +1271,13 @@
                 tags: [tag],
                 wonPrize: won,
                 billCost: billLotteryCost,
-                isDeduct: Boolean(p.isDeduct)
+                isDeduct: effectiveDeduct
               });
             } else {
               const exist = groupedByBill.get(key);
               exist.tags.push(tag);
               exist.wonPrize += won;
-              exist.isDeduct = exist.isDeduct || Boolean(p.isDeduct);
+              exist.isDeduct = exist.isDeduct || effectiveDeduct;
             }
           }
         });
@@ -1308,7 +1308,7 @@
             this.customers = data.customers;
             this.bankInfo = data.bankInfo || this.bankInfo;
             this.periods = data.periods || [];
-            this.syncCustomerDeductSettings();
+            this.normalizeLoadedData();
             if (this.periods.length > 0 && !this.selectedPeriodId) this.selectedPeriodId = this.periods[0].id;
             if (this.selectedProfitPeriodIds.length === 0 && this.selectedPeriodId) {
               this.selectedProfitPeriodIds = [this.selectedPeriodId];
@@ -1333,9 +1333,9 @@
       },
       async saveCustomer() {
         if (!this.customerForm.name) return alert('ระบุชื่อลูกค้า');
-        if (this.editingCustomerIndex === -1) this.customers.push({ ...this.customerForm });
-        else { this.customers[this.editingCustomerIndex] = { ...this.customerForm }; this.editingCustomerIndex = -1; }
-        this.syncCustomerDeductSettings();
+        const payloadCust = { ...this.customerForm, defaultDeduct: this.toBool(this.customerForm.defaultDeduct, true) };
+        if (this.editingCustomerIndex === -1) this.customers.push(payloadCust);
+        else { this.customers[this.editingCustomerIndex] = payloadCust; this.editingCustomerIndex = -1; }
         await this.saveToStorage();
         this.customerForm = {
           name: '', normalDiscount: 0, runDiscount: 0,
@@ -1345,7 +1345,7 @@
       },
       editCustomer(i) {
         this.editingCustomerIndex = i;
-        this.customerForm = { ...this.customers[i] };
+        this.customerForm = { ...this.customers[i], defaultDeduct: this.toBool(this.customers[i].defaultDeduct, true) };
       },
       async deleteCustomer(i) {
         if (confirm('ลบลูกค้า?')) { this.customers.splice(i, 1); await this.saveToStorage(); }
