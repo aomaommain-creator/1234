@@ -712,6 +712,15 @@
             <span>ยอดรางวัลรวม:</span>
             <span>฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).totalCustomerPrize) }}</span>
           </div>
+          <div class="flex justify-between text-amber-600 font-semibold">
+            <span>
+              ยอดค้างเก่า
+              <span v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).hasOverdueNoDiscount" class="text-rose-600 font-bold">
+                (เกินกำหนดไม่ได้รับส่วนลด)
+              </span>:
+            </span>
+            <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).overdueAmount) }}</span>
+          </div>
           <div class="pt-2 border-t flex justify-between items-center text-sm font-black bg-indigo-50 p-3.5 rounded-2xl">
             <span class="text-slate-800">ยอดสุทธิโอน:</span>
             <span class="text-xl text-indigo-600">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).netPayoutToCustomer) }}</span>
@@ -1194,6 +1203,8 @@
         const normDisc = cust ? (Number(cust.normalDiscount) || 0) : 0;
         const runDisc = cust ? (Number(cust.runDiscount) || 0) : 0;
         const countedDeductBillIds = new Set();
+        const odSummary = this.getCustomerOverdueSummary(name);
+        const overdueAmt = odSummary.total;
 
         (this.currentPeriod.prizes || []).forEach(p => {
           if (p.customerName && p.customerName.trim() === name.trim()) {
@@ -1249,7 +1260,9 @@
           totalCustomerPrize: totalC,
           deductCurrentCost: deductC,
           nonDeductPrize: nonDeductC,
-          netPayoutToCustomer: totalC - deductC,
+          overdueAmount: overdueAmt,
+          hasOverdueNoDiscount: odSummary.hasNoDiscount,
+          netPayoutToCustomer: totalC - deductC - overdueAmt,
           detailedItems
         };
       },
