@@ -159,7 +159,7 @@
         </div>
       </div>
 
-      <!-- 3. กราฟนักซิ่งทำกำไรสูงสุด: แสดงตัวเลขกำไรปกติ & กำไรโบนัส ของแต่ละคน -->
+      <!-- 3. กราฟนักซิ่งทำกำไรสูงสุด -->
       <div v-if="showProfitChart" class="glass-panel p-5 md:p-6 rounded-3xl space-y-5 border-2 border-indigo-400/30 dark:border-sky-400/30 shadow-xl transition-all">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/50 dark:border-white/10">
           <div class="flex items-center gap-2.5">
@@ -171,7 +171,7 @@
                 🏆 RACE BAR CHART : นักซิ่งทำกำไรสูงสุด
               </h3>
               <p class="text-[11px] text-indigo-600 dark:text-sky-400 font-semibold">
-                แสดงตัวเลขกำไรปกติ (จากบิล) และกำไรโบนัส (ส่วนต่างรางวัล) ของแต่ละคนชัดเจน
+                เลือกช่วงงวดได้ตามต้องการ และแสดงตัวเลขกำไรปกติกับกำไรโบนัสใต้แท่งกราฟชัดเจน
               </p>
             </div>
           </div>
@@ -181,54 +181,53 @@
             <div class="flex items-center gap-1.5"><span class="w-3.5 h-3.5 rounded-md bg-pink-400"></span><span class="text-slate-600 dark:text-slate-300">กำไรโบนัส</span></div>
           </div>
 
-          <div class="flex items-center gap-1.5 neu-inset p-1 rounded-2xl">
-            <button @click="profitScope = 'current'" :class="profitScope === 'current' ? 'neu-flat text-indigo-600 font-bold' : 'text-slate-400'" class="px-3 py-1 rounded-xl text-xs">งวดปัจจุบัน</button>
-            <button @click="profitScope = 'all'" :class="profitScope === 'all' ? 'neu-flat text-indigo-600 font-bold' : 'text-slate-400'" class="px-3 py-1 rounded-xl text-xs">รวมทุกงวด</button>
+          <!-- ตัวเลือกช่วงงวดกลับมาครบ -->
+          <div class="flex flex-wrap items-center gap-1.5 neu-inset p-1 rounded-2xl">
+            <button @click="setProfitScope('current')"
+                    :class="profitScope === 'current' ? 'neu-flat text-indigo-600 font-bold' : 'text-slate-400'"
+                    class="px-3 py-1 rounded-xl text-xs">งวดปัจจุบัน</button>
+            <button @click="setProfitScope('all')"
+                    :class="profitScope === 'all' ? 'neu-flat text-indigo-600 font-bold' : 'text-slate-400'"
+                    class="px-3 py-1 rounded-xl text-xs">รวมทุกงวด</button>
+            <button @click="setProfitScope('custom')"
+                    :class="profitScope === 'custom' ? 'neu-flat text-indigo-600 font-bold' : 'text-slate-400'"
+                    class="px-3 py-1 rounded-xl text-xs">เลือกงวดเอง</button>
           </div>
+        </div>
+
+        <!-- รายการติ๊กเลือกงวดเมื่อเลือก "เลือกงวดเอง" -->
+        <div v-if="profitScope === 'custom'" class="neu-inset p-3 rounded-2xl flex flex-wrap items-center gap-2 text-xs">
+          <span class="font-bold text-slate-500 mr-1">เลือกงวดที่ต้องการรวม:</span>
+          <label v-for="p in periods" :key="p.id"
+                 class="px-3 py-1 rounded-xl border flex items-center gap-1.5 cursor-pointer font-semibold transition"
+                 :class="selectedProfitPeriodIds.includes(p.id) ? 'bg-indigo-500/15 border-indigo-400 text-indigo-700 dark:text-sky-300' : 'border-slate-300/50 text-slate-500'">
+            <input type="checkbox" :value="p.id" v-model="selectedProfitPeriodIds" class="rounded accent-indigo-600">
+            <span>{{ p.name }}</span>
+          </label>
         </div>
 
         <div class="neu-inset p-4 md:p-6 rounded-3xl relative overflow-x-auto hide-scrollbar">
           <div class="min-w-[680px] h-80 flex flex-col justify-between relative px-3 pb-4 pt-6">
             <div class="h-full flex items-end justify-around gap-6 relative z-10">
-              <div v-for="(item, rank) in customerProfitRankings" :key="item.name" class="flex flex-col items-center h-full justify-end group shrink-0 w-24">
-                <div v-if="rank === 0" class="mb-0.5 animate-bounce"><span class="text-base">🚀</span></div>
+              <div v-for="(item, rank) in customerProfitRankings" :key="item.name" class="flex flex-col items-center h-full justify-end group shrink-0 w-28">
+                <div v-if="rank === 0" class="mb-1 animate-bounce"><span class="text-base">🚀</span></div>
 
-                <!-- ตัวเลขกำกับด้านบนแท่งคู่ (กำไรปกติ & กำไรโบนัส) -->
-                <div class="flex items-end gap-1 mb-1 text-[9px] font-black leading-tight text-center">
-                  <span class="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 whitespace-nowrap">
-                    บิล {{ formatNum(item.salesProfit) }}
-                  </span>
-                  <span class="px-1.5 py-0.5 rounded bg-pink-500/15 text-pink-600 dark:text-pink-300 whitespace-nowrap">
-                    โบนัส {{ formatNum(item.bonusProfit) }}
-                  </span>
-                </div>
-
-                <!-- แท่งคู่แนวตั้ง -->
+                <!-- แท่งคู่แนวตั้ง (ไม่แสดงตัวเลขซ้ำด้านบน) -->
                 <div class="flex items-end gap-1.5 h-40">
                   <div class="w-7 rounded-t-lg bg-gradient-to-t from-indigo-600 to-indigo-400 animate-boost flex flex-col justify-start items-center pt-1 shadow"
-                       :style="{ height: getVerticalBarHeight(item.salesProfit) + '%' }">
-                    <span v-if="getVerticalBarHeight(item.salesProfit) > 22"
-                          class="text-[9px] font-black text-white transform -rotate-90 origin-center whitespace-nowrap mt-4">
-                      {{ formatNum(item.salesProfit) }}
-                    </span>
-                  </div>
+                       :style="{ height: getVerticalBarHeight(item.salesProfit) + '%' }"></div>
                   <div class="w-7 rounded-t-lg bg-gradient-to-t from-pink-500 to-pink-400 animate-boost flex flex-col justify-start items-center pt-1 shadow"
-                       :style="{ height: getVerticalBarHeight(item.bonusProfit) + '%' }">
-                    <span v-if="getVerticalBarHeight(item.bonusProfit) > 22"
-                          class="text-[9px] font-black text-white transform -rotate-90 origin-center whitespace-nowrap mt-4">
-                      {{ formatNum(item.bonusProfit) }}
-                    </span>
-                  </div>
+                       :style="{ height: getVerticalBarHeight(item.bonusProfit) + '%' }"></div>
                 </div>
 
-                <!-- รายละเอียดตัวเลขรายบุคคลด้านล่าง -->
+                <!-- แสดงตัวเลขด้านล่างแท่งกราฟจุดเดียวชัดเจน -->
                 <div class="text-center mt-2 w-full">
                   <span class="text-xs block font-black text-slate-800 dark:text-white truncate">{{ item.name }}</span>
                   <span class="text-[10px] block font-extrabold px-1.5 py-0.5 rounded-md mt-0.5"
                         :class="rank === 0 ? 'bg-amber-400 text-slate-900' : 'text-slate-400'">
-                    {{ rank === 0 ? '🏆 MVP 1' : 'อันดับ ' + (rank + 1) }} · รวม ฿{{ formatNum(item.totalProfit) }}
+                    {{ rank === 0 ? '🏆 MVP 1' : 'อันดับ ' + (rank + 1) }}
                   </span>
-                  <div class="text-[9px] text-slate-500 dark:text-slate-400 mt-0.5 leading-tight">
+                  <div class="text-[10px] text-slate-600 dark:text-slate-300 mt-1 leading-snug font-semibold">
                     <div>ปกติ: ฿{{ formatNum(item.salesProfit) }}</div>
                     <div class="text-pink-500 font-bold">โบนัส: ฿{{ formatNum(item.bonusProfit) }}</div>
                   </div>
@@ -281,65 +280,63 @@
         </div>
       </div>
 
-      <!-- 4. บิลแจ้งสรุปยอดชำระ -->
-      <div v-if="selectedCustomerBill" class="glass-panel p-6 rounded-3xl space-y-5">
-        <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200/50 dark:border-white/5 no-print">
+      <!-- 2. บิลแจ้งสรุปยอดชำระ ปรับขนาดใหญ่ขึ้นอีก 1 ระดับ -->
+      <div v-if="selectedCustomerBill" class="glass-panel p-6 md:p-8 rounded-3xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200/50 dark:border-white/5 no-print">
           <div class="flex items-center gap-2">
             <span class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-sky-400">บิลแจ้งสรุปยอด:</span>
-            <select v-model="selectedCustomerBill" class="neu-inset px-3 py-1.5 rounded-xl text-xs font-bold outline-none cursor-pointer">
+            <select v-model="selectedCustomerBill" class="neu-inset px-3.5 py-2 rounded-xl text-xs font-bold outline-none cursor-pointer">
               <option v-for="c in allDisplayCustomers" :key="c" :value="c">👤 คุณ {{ c }}</option>
             </select>
           </div>
-          <button @click="saveDashboardBillImage" :disabled="isSavingImg" class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-pink-500 text-white text-xs font-bold shadow-md">
+          <button @click="saveDashboardBillImage" :disabled="isSavingImg" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-pink-500 text-white text-xs font-bold shadow-md">
             {{ isSavingImg ? 'กำลังบันทึก...' : 'บันทึกรูปบิลส่งลูกค้า' }}
           </button>
         </div>
 
-        <div id="dashboard-client-bill" class="bg-white border border-slate-200 p-6 md:p-8 rounded-3xl max-w-xl mx-auto shadow-xl text-slate-800">
-          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100 mb-5">
+        <div id="dashboard-client-bill" class="bg-white border border-slate-200 p-7 md:p-10 rounded-3xl max-w-2xl mx-auto shadow-xl text-slate-800">
+          <div class="flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-slate-100 mb-6">
             <div class="min-w-0 flex-1">
-              <!-- 4.1 ใบแจ้งสรุปยอดชำระ -->
-              <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider block">ใบแจ้งสรุปยอดชำระ</span>
-              <h2 class="text-2xl font-black mt-0.5 text-slate-900 break-words leading-snug">คุณ {{ selectedCustomerBill }}</h2>
+              <span class="text-sm font-bold text-indigo-600 uppercase tracking-wider block">ใบแจ้งสรุปยอดชำระ</span>
+              <h2 class="text-3xl font-black mt-1 text-slate-900 break-words leading-snug">คุณ {{ selectedCustomerBill }}</h2>
 
-              <!-- 4.2 ปรับขนาดขึ้นอีก 1 ระดับ + เว้นบรรทัด + วงเล็บสีแดง -->
-              <div class="mt-2 space-y-1">
-                <p class="text-sm font-bold text-slate-700 leading-relaxed">
+              <div class="mt-2.5 space-y-1">
+                <p class="text-base font-bold text-slate-700 leading-relaxed">
                   งวดประจำวันที่ {{ currentPeriod.name }} กำหนดชำระบิล *ชนงวด*
                 </p>
-                <p class="text-sm font-bold leading-relaxed">
+                <p class="text-base font-bold leading-relaxed">
                   <span class="text-rose-600">(หากชำระเกินกำหนดงวด จะไม่ได้รับส่วนลดเปอร์เซ็นต์ทุกกรณี)</span>
                 </p>
               </div>
             </div>
 
             <div class="flex items-center gap-1.5 shrink-0 self-start">
-              <span class="text-[11px] font-bold px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 whitespace-nowrap shadow-sm">
+              <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 whitespace-nowrap shadow-sm">
                 ลดปกติ {{ getCustomerDiscount(selectedCustomerBill).normal }}%
               </span>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5 items-start">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
             <div>
-              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">รายการซื้อในงวด</h4>
-              <div class="space-y-1.5 max-h-60 overflow-y-auto hide-scrollbar">
+              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">รายการซื้อในงวด</h4>
+              <div class="space-y-2 max-h-64 overflow-y-auto hide-scrollbar">
                 <div v-for="(b, idx) in getCustomerBills(selectedCustomerBill)" :key="idx"
-                     class="p-2.5 rounded-xl border flex flex-col gap-0.5 text-xs bg-slate-50 border-slate-100">
-                  <div class="flex justify-between items-center text-slate-500 font-medium">
+                     class="p-3 rounded-xl border flex flex-col gap-1 text-sm bg-slate-50 border-slate-100">
+                  <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
                     <span>บิลที่ {{ idx + 1 }}</span>
-                    <span v-if="b.isWonPrize && b.isDeduct" class="text-[10px] bg-purple-100 text-purple-700 font-bold px-1.5 py-0.5 rounded">[หักรับรางวัลแล้ว]</span>
+                    <span v-if="b.isWonPrize && b.isDeduct" class="text-[11px] bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded">[หักรับรางวัลแล้ว]</span>
                   </div>
                   <div class="flex justify-between items-center font-bold text-slate-800">
                     <span>ปกติ: ฿{{ formatNum(b.normalAmount) }}</span>
                     <span v-if="b.runAmount" class="text-indigo-500">วิ่ง: ฿{{ formatNum(b.runAmount) }}</span>
                   </div>
                 </div>
-                <div v-if="getCustomerBills(selectedCustomerBill).length === 0" class="text-xs text-slate-400 text-center py-4">ไม่มีรายการซื้อในงวดนี้</div>
+                <div v-if="getCustomerBills(selectedCustomerBill).length === 0" class="text-sm text-slate-400 text-center py-4">ไม่มีรายการซื้อในงวดนี้</div>
               </div>
             </div>
 
-            <div class="space-y-2.5 bg-slate-50 p-4 rounded-2xl border border-slate-100 text-xs">
+            <div class="space-y-3 bg-slate-50 p-5 rounded-2xl border border-slate-100 text-sm">
               <div class="flex justify-between text-slate-600">
                 <span>ยอดรอชำระ (ก่อนลด):</span>
                 <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalGrossUnpaid) }}</span>
@@ -352,21 +349,21 @@
                 <span>ยอดค้างเก่า:</span>
                 <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).overdueUnpaid) }}</span>
               </div>
-              <div class="pt-3 border-t border-slate-200 flex justify-between items-center">
-                <span class="font-extrabold text-sm text-slate-800">ยอดชำระทั้งสิ้น:</span>
-                <span class="text-2xl font-black text-indigo-600">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).totalPayable) }}</span>
+              <div class="pt-3.5 border-t border-slate-200 flex justify-between items-center">
+                <span class="font-extrabold text-base text-slate-800">ยอดชำระทั้งสิ้น:</span>
+                <span class="text-3xl font-black text-indigo-600">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).totalPayable) }}</span>
               </div>
             </div>
           </div>
 
-          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-center text-xs font-bold text-slate-900">
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-100 text-center text-sm font-bold text-slate-900">
             {{ bankInfo }}
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 2. หน้าบันทึกบิล: รองรับ 1 บิลใส่ได้มากกว่ารางวัลเดียว -->
+    <!-- 1. หน้าบันทึกบิล: ตรึงหัวคอลัมน์ + รองรับหลายรางวัล + ยึดการตั้งค่าหักค่าหวยประจำตัว -->
     <section v-if="currentTab === 'entry'" class="space-y-4">
       <div class="glass-panel p-4 rounded-3xl flex justify-between items-center">
         <input v-model="newPeriodName" placeholder="ชื่องวดใหม่ เช่น 1.12.69" class="neu-inset px-3.5 py-1.5 rounded-xl text-xs outline-none">
@@ -377,22 +374,23 @@
         <div class="p-4 border-b border-slate-200/50 flex justify-between items-center">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider">รายการบิลในงวด (กด Enter เลื่อนลงอัตโนมัติ)</span>
-            <p class="text-[11px] text-slate-400">ติ๊ก "ถูกรางวัล" แล้วกด "+ รางวัล" เพื่อเพิ่มได้มากกว่า 1 รางวัลในบิลเดียว</p>
+            <p class="text-[11px] text-slate-400">หัวตารางตรึงอยู่ด้านบนเมื่อเลื่อนดูรายการ • ติ๊ก "ถูกรางวัล" แล้วกด "+ เพิ่มรางวัลในบิลนี้" ได้หลายรางวัล</p>
           </div>
           <button @click="addEmptyBillRow" class="neu-flat px-3.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600">+ เพิ่มแถว</button>
         </div>
-        <div class="overflow-x-auto max-h-[34rem] hide-scrollbar">
-          <table class="w-full text-left text-xs whitespace-nowrap">
-            <thead class="bg-black/5 text-slate-400 border-b">
+
+        <div class="overflow-auto max-h-[34rem] hide-scrollbar">
+          <table class="w-full text-left text-xs whitespace-nowrap border-collapse">
+            <thead class="sticky top-0 z-20 bg-[#e2e8f0] dark:bg-[#1e2436] text-slate-600 dark:text-slate-200 border-b border-slate-300/70 dark:border-white/10 shadow-sm">
               <tr>
-                <th class="py-2.5 px-3 text-center">#</th>
-                <th class="py-2.5 px-3">ยอดปกติ</th>
-                <th class="py-2.5 px-3">ชื่อลูกค้า</th>
-                <th class="py-2.5 px-3">วิ่ง/ลอย</th>
-                <th class="py-2.5 px-3 text-center">ถูกรางวัล</th>
-                <th class="py-2.5 px-3">รางวัลที่ผูกกับบิล (เพิ่มได้หลายรางวัล)</th>
-                <th class="py-2.5 px-3 text-center">หักค่าหวย?</th>
-                <th class="py-2.5 px-3 text-center">ลบ</th>
+                <th class="py-3 px-3 text-center bg-inherit">#</th>
+                <th class="py-3 px-3 bg-inherit">ยอดปกติ</th>
+                <th class="py-3 px-3 bg-inherit">ชื่อลูกค้า</th>
+                <th class="py-3 px-3 bg-inherit">วิ่ง/ลอย</th>
+                <th class="py-3 px-3 text-center bg-inherit">ถูกรางวัล</th>
+                <th class="py-3 px-3 bg-inherit">รางวัลที่ผูกกับบิล (เพิ่มได้หลายรางวัล)</th>
+                <th class="py-3 px-3 text-center bg-inherit">หักค่าหวย?</th>
+                <th class="py-3 px-3 text-center bg-inherit">ลบ</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200/40">
@@ -444,7 +442,7 @@
                   <span v-else class="text-slate-300">-</span>
                 </td>
                 <td class="py-2.5 px-3 text-center">
-                  <input v-if="b.isWonPrize" type="checkbox" v-model="b.isDeduct"
+                  <input v-if="b.isWonPrize" type="checkbox" v-model="b.isDeduct" @change="onBillDeductChange(b)"
                          class="w-4 h-4 rounded accent-indigo-600 cursor-pointer">
                   <span v-else class="text-slate-300">-</span>
                 </td>
@@ -567,7 +565,7 @@
       </div>
     </section>
 
-    <!-- 1. ใบสรุปโอนรางวัล -->
+    <!-- 5. ใบสรุปโอนรางวัล -->
     <section v-if="currentTab === 'payout'" class="space-y-4">
       <div class="glass-panel p-4 rounded-3xl flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -582,7 +580,6 @@
       </div>
 
       <div v-if="selectedPrizeCustomer" id="payout-summary-card" class="bg-white border border-slate-200 p-6 md:p-8 rounded-3xl max-w-lg mx-auto shadow-xl text-slate-800 space-y-4">
-        <!-- 1.2 หัวใหม่ไอคอนยินดี + ข้อความ "ยินดีด้วยค่ะ" -->
         <div class="text-center pb-3 border-b border-slate-100">
           <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-pink-50 text-pink-500 text-2xl mb-1.5 shadow-sm">
             🎉
@@ -590,7 +587,6 @@
           <div class="text-base font-black text-pink-500 tracking-wide">ยินดีด้วยค่ะ</div>
           <h2 class="text-xl font-black text-slate-900 mt-0.5 break-words">คุณ {{ selectedPrizeCustomer }}</h2>
 
-          <!-- 1.3 ปรับขนาดขึ้นอีก 1 ระดับและเว้นบรรทัดชัดเจน -->
           <p class="text-sm font-extrabold text-indigo-600 mt-2 leading-relaxed">
             สรุปยอดเงินรางวัล
           </p>
@@ -599,7 +595,6 @@
           </p>
         </div>
 
-        <!-- 1.1 รายการบิลที่ถูกรางวัล แสดงเป็น ✓ บิลที่ 1 ถูก [2 ตัว = 50] -->
         <div class="space-y-2 text-xs">
           <div class="font-bold text-slate-500 uppercase tracking-wider">รายการบิลที่ถูกรางวัล</div>
           <div v-for="(item, idx) in getCustomerPrizeCalculation(selectedPrizeCustomer).detailedItems" :key="idx"
@@ -672,7 +667,7 @@
         bankInfo: '— ธ.กรุงศรี 0594166287',
         periods: [], selectedPeriodId: '', newPeriodName: '',
         filterSearch: '', filterStatus: 'all', sortOrder: 'none', filterHideNoActivity: false,
-        showProfitChart: false, profitScope: 'current',
+        showProfitChart: false, profitScope: 'current', selectedProfitPeriodIds: [],
         inputRefs: { normal: [], customer: [], run: [] }
       }
     },
@@ -744,8 +739,15 @@
       },
       customerProfitRankings() {
         const map = {};
-        const periodsList = this.profitScope === 'current' ? [this.currentPeriod] : this.periods;
+        let periodsList = [this.currentPeriod];
+        if (this.profitScope === 'all') {
+          periodsList = this.periods;
+        } else if (this.profitScope === 'custom') {
+          periodsList = this.periods.filter(p => this.selectedProfitPeriodIds.includes(p.id));
+        }
+
         periodsList.forEach(p => {
+          if (!p) return;
           (p.bills || []).forEach(b => {
             if (!b.customerName) return;
             const name = b.customerName.trim();
@@ -781,7 +783,18 @@
       showToast(msg) { this.toastMessage = msg; setTimeout(() => this.toastMessage = '', 3000); },
       toggleTheme() { this.isDark = !this.isDark; document.body.classList.toggle('dark-mode', this.isDark); },
       formatNum(v) { return Math.ceil(Number(v || 0)).toLocaleString('th-TH'); },
-      toggleProfitChart() { this.showProfitChart = !this.showProfitChart; },
+      toggleProfitChart() {
+        this.showProfitChart = !this.showProfitChart;
+        if (this.showProfitChart && this.selectedProfitPeriodIds.length === 0 && this.selectedPeriodId) {
+          this.selectedProfitPeriodIds = [this.selectedPeriodId];
+        }
+      },
+      setProfitScope(scope) {
+        this.profitScope = scope;
+        if (scope === 'custom' && this.selectedProfitPeriodIds.length === 0 && this.selectedPeriodId) {
+          this.selectedProfitPeriodIds = [this.selectedPeriodId];
+        }
+      },
       getVerticalBarHeight(v) {
         if (!this.chartMaxVal || v <= 0) return 0;
         return Math.max(8, Math.min(100, (v / this.chartMaxVal) * 100));
@@ -797,15 +810,40 @@
         };
         return labels[type] || type || 'รางวัล';
       },
+      // ยึดการตั้งค่าหักค่าหวยประจำตัวของลูกค้าเสมอ
       getCustomerDefaultDeduct(name) {
         if (!name) return true;
         const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
         return c ? (c.defaultDeduct !== false) : true;
       },
+      syncCustomerDeductSettings() {
+        (this.periods || []).forEach(p => {
+          (p.bills || []).forEach(b => {
+            if (b.customerName) {
+              const defDeduct = this.getCustomerDefaultDeduct(b.customerName);
+              b.isDeduct = defDeduct;
+            }
+          });
+          (p.prizes || []).forEach(pz => {
+            if (pz.customerName) {
+              pz.isDeduct = this.getCustomerDefaultDeduct(pz.customerName);
+            }
+          });
+        });
+      },
       onCustomerNameChangeInBill(b) {
-        b.isDeduct = this.getCustomerDefaultDeduct(b.customerName);
+        const defDeduct = this.getCustomerDefaultDeduct(b.customerName);
+        b.isDeduct = defDeduct;
         (this.currentPeriod.prizes || []).forEach(pz => {
-          if (pz.billId === b.id) pz.customerName = b.customerName;
+          if (pz.billId === b.id) {
+            pz.customerName = b.customerName;
+            pz.isDeduct = defDeduct;
+          }
+        });
+      },
+      onBillDeductChange(b) {
+        (this.currentPeriod.prizes || []).forEach(pz => {
+          if (pz.billId === b.id) pz.isDeduct = b.isDeduct;
         });
       },
       onPrizeCustomerChange(pz) {
@@ -824,11 +862,13 @@
       },
       addPrizeToBill(bill) {
         if (!this.currentPeriod.prizes) this.currentPeriod.prizes = [];
+        const defDeduct = bill.customerName ? this.getCustomerDefaultDeduct(bill.customerName) : (bill.isDeduct !== false);
+        bill.isDeduct = defDeduct;
         const newPz = {
           id: 'pz_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
           billId: bill.id,
           customerName: bill.customerName || '',
-          isDeduct: bill.isDeduct !== false,
+          isDeduct: defDeduct,
           type: '2_DIGIT',
           amount: 0,
           customerRate: 60,
@@ -848,6 +888,7 @@
       onToggleBillWon(b) {
         if (!this.currentPeriod.prizes) this.currentPeriod.prizes = [];
         if (b.isWonPrize) {
+          b.isDeduct = this.getCustomerDefaultDeduct(b.customerName);
           const existing = this.getPrizesForBill(b.id);
           if (existing.length === 0) {
             this.addPrizeToBill(b);
@@ -985,7 +1026,11 @@
             this.customers = data.customers;
             this.bankInfo = data.bankInfo || this.bankInfo;
             this.periods = data.periods || [];
+            this.syncCustomerDeductSettings();
             if (this.periods.length > 0 && !this.selectedPeriodId) this.selectedPeriodId = this.periods[0].id;
+            if (this.selectedProfitPeriodIds.length === 0 && this.selectedPeriodId) {
+              this.selectedProfitPeriodIds = [this.selectedPeriodId];
+            }
           }
         } catch (e) { console.error(e); }
       },
@@ -1008,6 +1053,7 @@
         if (!this.customerForm.name) return alert('ระบุชื่อลูกค้า');
         if (this.editingCustomerIndex === -1) this.customers.push({ ...this.customerForm });
         else { this.customers[this.editingCustomerIndex] = { ...this.customerForm }; this.editingCustomerIndex = -1; }
+        this.syncCustomerDeductSettings();
         await this.saveToStorage();
         this.customerForm = {
           name: '', normalDiscount: 0, runDiscount: 0,
@@ -1024,8 +1070,10 @@
       },
       async createNewPeriod() {
         if (!this.newPeriodName) return alert('ระบุชื่องวด');
-        this.periods.unshift({ id: 'p_' + Date.now(), name: this.newPeriodName, bills: [], overdues: [], prizes: [] });
-        this.selectedPeriodId = this.periods[0].id;
+        const created = { id: 'p_' + Date.now(), name: this.newPeriodName, bills: [], overdues: [], prizes: [] };
+        this.periods.unshift(created);
+        this.selectedPeriodId = created.id;
+        this.selectedProfitPeriodIds.push(created.id);
         this.newPeriodName = '';
         await this.saveToStorage();
       },
