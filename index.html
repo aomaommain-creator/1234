@@ -365,15 +365,15 @@
             <div class="space-y-3 bg-slate-50 p-5 rounded-2xl border border-slate-100 text-sm">
               <div class="flex justify-between text-slate-600">
                 <span>ยอดไม่รวมส่วนลด:</span>
-                <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalGrossAll) }}</span>
-              </div>
-              <div class="flex justify-between text-slate-600">
-                <span>ยอดรอชำระ (ก่อนลด):</span>
                 <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalGrossUnpaid) }}</span>
               </div>
               <div class="flex justify-between text-emerald-600">
                 <span>ส่วนลดปกติ:</span>
                 <span class="font-bold">-฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalDiscountAmount) }}</span>
+              </div>
+              <div class="flex justify-between text-indigo-600">
+                <span>ยอดหลังหักส่วนลด:</span>
+                <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalNetUnpaid) }}</span>
               </div>
               <div class="flex justify-between text-amber-600">
                 <span>
@@ -1206,6 +1206,8 @@
         });
         const cObj = this.customers.find(x => x.name && x.name.trim() === name.trim());
         const discRate = cObj ? (Number(cObj.normalDiscount) || 0) : 0;
+        const discountAmt = grossUnpaid * (discRate / 100);
+        const normalNetUnpaid = Math.max(0, grossUnpaid - discountAmt);
         const overdueTotal = odSummary.total;
         return {
           hasActivity: bills.length > 0 || odSummary.details.length > 0,
@@ -1213,7 +1215,8 @@
           runNet: 0,
           normalGrossAll: grossAll,
           normalGrossUnpaid: grossUnpaid,
-          normalDiscountAmount: grossUnpaid * (discRate / 100),
+          normalDiscountAmount: discountAmt,
+          normalNetUnpaid: normalNetUnpaid,
           overdueUnpaid: overdueTotal,
           totalPayable: unpaid + overdueTotal,
           isFullyPaid: settled && bills.length > 0 && overdueTotal === 0
