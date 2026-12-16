@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Prestige Sales & Rewards - Complete Full Edition</title>
+  <title>เฮง เฮง รวย รวย - Complete Full Edition</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
@@ -95,7 +95,7 @@
         </div>
         <div>
           <h1 class="text-base font-black tracking-wide font-sans text-slate-900 dark:text-white uppercase leading-tight">PRESTIGE PRO</h1>
-          <p class="text-[10px] text-indigo-600 dark:text-sky-400 font-bold tracking-widest uppercase">ระบบบริหารยอดขาย & สรุปรางวัลสไตล์นีโอมอร์ฟิก</p>
+          <p class="text-[10px] text-indigo-600 dark:text-sky-400 font-bold tracking-widest uppercase">ระบบบริหารยอดและรางวัล</p>
         </div>
       </div>
 
@@ -423,6 +423,12 @@
                 </span>
                 <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).overdueUnpaid) }}</span>
               </div>
+
+              <div v-if="getDeductedBillNumbers(selectedCustomerBill).length > 0"
+                   class="text-xs text-purple-700 bg-purple-50 border border-purple-200/80 px-3 py-2 rounded-xl font-semibold leading-relaxed">
+                หักรับรางวัลแล้ว (บิลที่ {{ getDeductedBillNumbers(selectedCustomerBill).join(', ') }}) ไม่นำมาคิดยอดนี้
+              </div>
+
               <div class="pt-3.5 border-t border-slate-200 flex justify-between items-center">
                 <span class="font-extrabold text-base text-slate-800">ยอดชำระทั้งสิ้น:</span>
                 <span class="text-3xl font-black text-indigo-600">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).totalPayable) }}</span>
@@ -1008,6 +1014,17 @@
           return linkedPrizes.some(pz => this.toBool(pz.isDeduct, false));
         }
         return Boolean(b.isWonPrize && this.toBool(b.isDeduct, false));
+      },
+      getDeductedBillNumbers(name) {
+        if (!name) return [];
+        const periodBills = this.currentPeriod.bills || [];
+        const nums = [];
+        periodBills.forEach((b, idx) => {
+          if (b.customerName && b.customerName.trim() === name.trim() && this.isBillDeducted(b)) {
+            nums.push(idx + 1);
+          }
+        });
+        return nums;
       },
       normalizeLoadedData() {
         (this.customers || []).forEach(c => {
