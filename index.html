@@ -69,6 +69,23 @@
     <i class="fa-solid fa-sparkles text-amber-400"></i><span>{{ toastMessage }}</span>
   </div>
 
+  <!-- Preview Image Modal (สำรองสำหรับมือถือ/iOS ที่บล็อกการดาวน์โหลดอัตโนมัติ) -->
+  <div v-if="previewImageUrl" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl text-slate-800">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-black text-indigo-600">แตะค้างที่รูปภาพเพื่อบันทึกลงเครื่อง</span>
+        <button @click="previewImageUrl = ''" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">✕</button>
+      </div>
+      <div class="max-h-[70vh] overflow-auto rounded-2xl border border-slate-200">
+        <img :src="previewImageUrl" alt="Bill Image" class="w-full h-auto block">
+      </div>
+      <div class="flex justify-end gap-2">
+        <a :href="previewImageUrl" :download="previewImageFilename" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">ดาวน์โหลดไฟล์</a>
+        <button @click="previewImageUrl = ''" class="px-4 py-2 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold">ปิด</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Header -->
   <header class="no-print sticky top-0 z-40 glass-panel border-b shadow-sm mb-5">
     <div class="max-w-7xl mx-auto px-4 md:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
@@ -314,7 +331,7 @@
             </select>
           </div>
           <div class="flex items-center gap-2">
-            <button @click="saveDashboardBillImage" :disabled="isSavingImg" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-pink-500 text-white text-xs font-bold shadow-md">
+            <button @click="saveDashboardBillImage" :disabled="isSavingImg" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-500 to-pink-500 text-white text-xs font-bold shadow-md active:scale-95">
               {{ isSavingImg ? 'กำลังบันทึก...' : 'บันทึกรูปบิลส่งลูกค้า' }}
             </button>
           </div>
@@ -336,9 +353,13 @@
               </div>
             </div>
 
-            <div class="flex items-center gap-1.5 shrink-0 self-start">
+            <div class="flex flex-wrap items-center gap-1.5 shrink-0 self-start">
               <span class="text-xs font-bold px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700 border border-indigo-200/80 whitespace-nowrap shadow-sm">
                 ลดปกติ {{ getCustomerDiscount(selectedCustomerBill).normal }}%
+              </span>
+              <span v-if="getCustomerDiscount(selectedCustomerBill).run > 0 || getCustomerSummary(selectedCustomerBill).runGrossUnpaid > 0"
+                    class="text-xs font-bold px-3 py-1.5 rounded-xl bg-pink-50 text-pink-700 border border-pink-200/80 whitespace-nowrap shadow-sm">
+                ลดวิ่ง {{ getCustomerDiscount(selectedCustomerBill).run }}%
               </span>
             </div>
           </div>
@@ -346,7 +367,7 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
             <div>
               <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">รายการซื้อในงวด</h4>
-              <div class="space-y-2 max-h-64 overflow-y-auto hide-scrollbar">
+              <div class="space-y-2 max-h-64 overflow-y-auto hide-scrollbar bill-items-scroll">
                 <div v-for="(b, idx) in getCustomerBills(selectedCustomerBill)" :key="idx"
                      class="p-3 rounded-xl border flex flex-col gap-1 text-sm bg-slate-50 border-slate-100">
                   <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
@@ -375,6 +396,22 @@
                 <span>ยอดหลังหักส่วนลด:</span>
                 <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).normalNetUnpaid) }}</span>
               </div>
+
+              <template v-if="getCustomerSummary(selectedCustomerBill).runGrossUnpaid > 0">
+                <div class="pt-2 border-t border-slate-200/70 flex justify-between text-slate-600">
+                  <span>ยอดวิ่ง (ก่อนลด):</span>
+                  <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).runGrossUnpaid) }}</span>
+                </div>
+                <div class="flex justify-between text-emerald-600">
+                  <span>ส่วนลดวิ่ง ({{ getCustomerDiscount(selectedCustomerBill).run }}%):</span>
+                  <span class="font-bold">-฿{{ formatNum(getCustomerSummary(selectedCustomerBill).runDiscountAmount) }}</span>
+                </div>
+                <div class="flex justify-between text-indigo-600">
+                  <span>ยอดวิ่งหักส่วนลด:</span>
+                  <span class="font-bold">฿{{ formatNum(getCustomerSummary(selectedCustomerBill).runNetUnpaid) }}</span>
+                </div>
+              </template>
+
               <div class="flex justify-between text-amber-600">
                 <span>
                   ยอดค้างเก่า
@@ -531,6 +568,7 @@
               <th class="py-3 px-4">ชื่อลูกค้า</th>
               <th class="py-3 px-4 text-center">หักค่าหวยปกติ?</th>
               <th class="py-3 px-4 text-right">ลดปกติ</th>
+              <th class="py-3 px-4 text-right">ลดวิ่ง</th>
               <th class="py-3 px-4 text-right text-pink-500 font-bold">จ่าย 2 ตัว</th>
               <th class="py-3 px-4 text-center">จัดการ</th>
             </tr>
@@ -542,6 +580,7 @@
                 {{ c.defaultDeduct !== false ? '✓ หัก' : '✕ ไม่หัก' }}
               </td>
               <td class="py-3 px-4 text-right text-emerald-500">{{ c.normalDiscount || 0 }}%</td>
+              <td class="py-3 px-4 text-right text-indigo-500">{{ c.runDiscount || 0 }}%</td>
               <td class="py-3 px-4 text-right text-pink-500 font-bold">฿{{ c.rate2Digit || 60 }}</td>
               <td class="py-3 px-4 text-center">
                 <button @click="editCustomer(idx)" class="text-sky-500 mr-2.5 font-semibold">แก้ไข</button>
@@ -784,6 +823,7 @@
     data() {
       return {
         isSaving: false, isSavingImg: false, isDark: false, toastMessage: '',
+        previewImageUrl: '', previewImageFilename: '',
         currentTab: 'dashboard', selectedPrizeCustomer: '', selectedCustomerBill: '',
         tabs: [
           { id: 'dashboard', name: 'แดชบอร์ด', icon: 'fa-solid fa-chart-pie' },
@@ -850,13 +890,14 @@
           const n = Number(b.normalAmount) || 0, r = Number(b.runAmount) || 0;
           gross += (n + r);
           const c = this.customers.find(x => x.name && b.customerName && x.name.trim() === b.customerName.trim());
-          const disc = c ? (Number(c.normalDiscount) || 0) : 0;
-          const net = (n * (1 - disc / 100)) + r;
+          const normDisc = c ? (Number(c.normalDiscount) || 0) : 0;
+          const runDisc = c ? (Number(c.runDiscount) || 0) : 0;
+          const net = (n * (1 - normDisc / 100)) + (r * (1 - runDisc / 100));
           netAll += net;
           if (b.isPaid || this.isBillDeducted(b)) paidNet += net;
           else unpaidNet += net;
+          boss += (n * 0.70) + (r * 0.90);
         });
-        boss = gross * 0.70;
         salesProf = netAll - boss;
         (this.currentPeriod.prizes || []).forEach(z => {
           const amt = Number(z.amount) || 0;
@@ -891,8 +932,11 @@
             if (!map[name]) map[name] = { name, salesProfit: 0, bonusProfit: 0, totalProfit: 0 };
             const n = Number(b.normalAmount) || 0, r = Number(b.runAmount) || 0;
             const c = this.customers.find(x => x.name && x.name.trim() === name);
-            const disc = c ? (Number(c.normalDiscount) || 0) : 0;
-            map[name].salesProfit += ((n * (1 - disc / 100) + r) - (n * 0.70));
+            const normDisc = c ? (Number(c.normalDiscount) || 0) : 0;
+            const runDisc = c ? (Number(c.runDiscount) || 0) : 0;
+            const custNet = (n * (1 - normDisc / 100)) + (r * (1 - runDisc / 100));
+            const bossCost = (n * 0.70) + (r * 0.90);
+            map[name].salesProfit += (custNet - bossCost);
           });
           (p.prizes || []).forEach(z => {
             if (!z.customerName) return;
@@ -1189,42 +1233,63 @@
       getCustomerSummary(name) {
         const bills = this.getCustomerBills(name);
         const odSummary = this.getCustomerOverdueSummary(name);
-        let nNet = 0, grossAll = 0, unpaid = 0, grossUnpaid = 0;
+        const cObj = this.customers.find(x => x.name && x.name.trim() === name.trim());
+        const normDiscRate = cObj ? (Number(cObj.normalDiscount) || 0) : 0;
+        const runDiscRate = cObj ? (Number(cObj.runDiscount) || 0) : 0;
+
+        let nNetAll = 0, rNetAll = 0;
+        let normGrossAll = 0, normGrossUnpaid = 0;
+        let runGrossAll = 0, runGrossUnpaid = 0;
         let settled = true;
+
         bills.forEach(b => {
-          const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
-          const disc = c ? (Number(c.normalDiscount) || 0) : 0;
           const normalVal = Number(b.normalAmount) || 0;
-          const net = normalVal * (1 - disc / 100);
-          grossAll += normalVal;
-          nNet += net;
+          const runVal = Number(b.runAmount) || 0;
+          const nNet = normalVal * (1 - normDiscRate / 100);
+          const rNet = runVal * (1 - runDiscRate / 100);
+
+          normGrossAll += normalVal;
+          runGrossAll += runVal;
+          nNetAll += nNet;
+          rNetAll += rNet;
+
           if (!b.isPaid && !this.isBillDeducted(b)) {
             settled = false;
-            unpaid += net;
-            grossUnpaid += normalVal;
+            normGrossUnpaid += normalVal;
+            runGrossUnpaid += runVal;
           }
         });
-        const cObj = this.customers.find(x => x.name && x.name.trim() === name.trim());
-        const discRate = cObj ? (Number(cObj.normalDiscount) || 0) : 0;
-        const discountAmt = grossUnpaid * (discRate / 100);
-        const normalNetUnpaid = Math.max(0, grossUnpaid - discountAmt);
+
+        const normalDiscountAmt = normGrossUnpaid * (normDiscRate / 100);
+        const normalNetUnpaid = Math.max(0, normGrossUnpaid - normalDiscountAmt);
+
+        const runDiscountAmt = runGrossUnpaid * (runDiscRate / 100);
+        const runNetUnpaid = Math.max(0, runGrossUnpaid - runDiscountAmt);
+
         const overdueTotal = odSummary.total;
         return {
           hasActivity: bills.length > 0 || odSummary.details.length > 0,
-          normalNet: nNet,
-          runNet: 0,
-          normalGrossAll: grossAll,
-          normalGrossUnpaid: grossUnpaid,
-          normalDiscountAmount: discountAmt,
+          normalNet: nNetAll,
+          runNet: rNetAll,
+          normalGrossAll: normGrossAll,
+          normalGrossUnpaid: normGrossUnpaid,
+          normalDiscountAmount: normalDiscountAmt,
           normalNetUnpaid: normalNetUnpaid,
+          runGrossAll: runGrossAll,
+          runGrossUnpaid: runGrossUnpaid,
+          runDiscountAmount: runDiscountAmt,
+          runNetUnpaid: runNetUnpaid,
           overdueUnpaid: overdueTotal,
-          totalPayable: unpaid + overdueTotal,
+          totalPayable: normalNetUnpaid + runNetUnpaid + overdueTotal,
           isFullyPaid: settled && bills.length > 0 && overdueTotal === 0
         };
       },
       getCustomerDiscount(name) {
         const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
-        return { normal: c ? (Number(c.normalDiscount) || 0) : 0 };
+        return {
+          normal: c ? (Number(c.normalDiscount) || 0) : 0,
+          run: c ? (Number(c.runDiscount) || 0) : 0
+        };
       },
       toggleCustomerPayment(name, status) {
         this.getCustomerBills(name).forEach(b => { b.isPaid = status; });
@@ -1362,33 +1427,76 @@
         this.newPeriodName = '';
         await this.saveToStorage();
       },
-      async saveDashboardBillImage() {
-        const el = document.getElementById('dashboard-client-bill');
+      async captureAndSaveElement(el, filename, successMsg) {
         if (!el) return;
         this.isSavingImg = true;
         try {
-          const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
+          const canvas = await html2canvas(el, {
+            scale: 2,
+            useCORS: true,
+            allowTaint: true,
+            backgroundColor: '#ffffff',
+            logging: false,
+            onclone: (clonedDoc) => {
+              const clonedEl = clonedDoc.getElementById(el.id);
+              if (clonedEl) {
+                clonedEl.style.maxHeight = 'none';
+                clonedEl.style.overflow = 'visible';
+                const scrollBoxes = clonedEl.querySelectorAll('.bill-items-scroll');
+                scrollBoxes.forEach(box => {
+                  box.style.maxHeight = 'none';
+                  box.style.overflow = 'visible';
+                });
+              }
+            }
+          });
+
+          const dataUrl = canvas.toDataURL('image/png');
+          const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
+          // รองรับการแชร์/บันทึกตรงบนมือถือ (iOS / Android)
+          if (isMobile && navigator.canShare && navigator.share) {
+            try {
+              const blob = await (await fetch(dataUrl)).blob();
+              const file = new File([blob], filename, { type: 'image/png' });
+              if (navigator.canShare({ files: [file] })) {
+                await navigator.share({ files: [file], title: filename });
+                this.showToast(successMsg);
+                return;
+              }
+            } catch (shareErr) {
+              // ถ้าผู้ใช้กดยกเลิกหรือแชร์ไม่ได้ ให้แสดงหน้าต่างรูปภาพเพื่อให้กดค้างบันทึกแทน
+            }
+          }
+
+          // ดาวน์โหลดปกติบนคอมพิวเตอร์
           const link = document.createElement('a');
-          link.href = canvas.toDataURL('image/png');
-          link.download = `บิล_${this.selectedCustomerBill}.png`;
+          link.href = dataUrl;
+          link.download = filename;
+          document.body.appendChild(link);
           link.click();
-          this.showToast('บันทึกรูปบิลเรียบร้อย');
-        } catch (e) { alert('บันทึกรูปไม่สำเร็จ'); }
-        finally { this.isSavingImg = false; }
+          document.body.removeChild(link);
+
+          // บนมือถือเปิดพรีวิวรูปภาพเผื่อกรณีเบราว์เซอร์บล็อก <a download>
+          if (isMobile) {
+            this.previewImageUrl = dataUrl;
+            this.previewImageFilename = filename;
+          }
+          this.showToast(successMsg);
+        } catch (e) {
+          console.error(e);
+          alert('บันทึกรูปไม่สำเร็จ: ' + (e.message || 'กรุณาลองใหม่อีกครั้ง'));
+        } finally {
+          this.isSavingImg = false;
+        }
+      },
+      async saveDashboardBillImage() {
+        const el = document.getElementById('dashboard-client-bill');
+        await this.captureAndSaveElement(el, `บิล_${this.selectedCustomerBill}.png`, 'บันทึกรูปบิลเรียบร้อย');
       },
       async savePayoutImage() {
         const el = document.getElementById('payout-summary-card');
-        if (!el) return;
-        this.isSavingImg = true;
-        try {
-          const canvas = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: '#ffffff' });
-          const link = document.createElement('a');
-          link.href = canvas.toDataURL('image/png');
-          link.download = `ใบสรุปโอนรางวัล_${this.selectedPrizeCustomer}.png`;
-          link.click();
-          this.showToast('บันทึกรูปใบสรุปโอนรางวัลเรียบร้อย');
-        } catch (e) { alert('บันทึกรูปไม่สำเร็จ'); }
-        finally { this.isSavingImg = false; }
+        await this.captureAndSaveElement(el, `ใบสรุปโอนรางวัล_${this.selectedPrizeCustomer}.png`, 'บันทึกรูปใบสรุปโอนรางวัลเรียบร้อย');
       }
     }
   }).mount('#app');
