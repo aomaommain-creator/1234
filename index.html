@@ -366,8 +366,10 @@
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
             <div>
-              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">รายการซื้อในงวด</h4>
-              <div class="space-y-2 max-h-64 overflow-y-auto hide-scrollbar bill-items-scroll">
+              <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2.5">
+                รายการซื้อในงวด ({{ getCustomerBills(selectedCustomerBill).length }} บิล)
+              </h4>
+              <div class="space-y-2 bill-items-scroll">
                 <div v-for="(b, idx) in getCustomerBills(selectedCustomerBill)" :key="idx"
                      class="p-3 rounded-xl border flex flex-col gap-1 text-sm bg-slate-50 border-slate-100">
                   <div class="flex justify-between items-center text-slate-500 text-xs font-medium">
@@ -1441,11 +1443,16 @@
               const clonedEl = clonedDoc.getElementById(el.id);
               if (clonedEl) {
                 clonedEl.style.maxHeight = 'none';
+                clonedEl.style.height = 'auto';
                 clonedEl.style.overflow = 'visible';
-                const scrollBoxes = clonedEl.querySelectorAll('.bill-items-scroll');
-                scrollBoxes.forEach(box => {
-                  box.style.maxHeight = 'none';
-                  box.style.overflow = 'visible';
+                const allBlocks = clonedEl.querySelectorAll('*');
+                allBlocks.forEach(node => {
+                  const style = clonedDoc.defaultView.getComputedStyle(node);
+                  if (style.overflowY === 'auto' || style.overflowY === 'scroll' || node.classList.contains('bill-items-scroll')) {
+                    node.style.maxHeight = 'none';
+                    node.style.height = 'auto';
+                    node.style.overflow = 'visible';
+                  }
                 });
               }
             }
@@ -1454,7 +1461,6 @@
           const dataUrl = canvas.toDataURL('image/png');
           const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
-          // รองรับการแชร์/บันทึกตรงบนมือถือ (iOS / Android)
           if (isMobile && navigator.canShare && navigator.share) {
             try {
               const blob = await (await fetch(dataUrl)).blob();
@@ -1465,11 +1471,10 @@
                 return;
               }
             } catch (shareErr) {
-              // ถ้าผู้ใช้กดยกเลิกหรือแชร์ไม่ได้ ให้แสดงหน้าต่างรูปภาพเพื่อให้กดค้างบันทึกแทน
+              // Fallback to preview modal on mobile
             }
           }
 
-          // ดาวน์โหลดปกติบนคอมพิวเตอร์
           const link = document.createElement('a');
           link.href = dataUrl;
           link.download = filename;
@@ -1477,7 +1482,6 @@
           link.click();
           document.body.removeChild(link);
 
-          // บนมือถือเปิดพรีวิวรูปภาพเผื่อกรณีเบราว์เซอร์บล็อก <a download>
           if (isMobile) {
             this.previewImageUrl = dataUrl;
             this.previewImageFilename = filename;
