@@ -69,7 +69,7 @@
     <i class="fa-solid fa-sparkles text-amber-400"></i><span>{{ toastMessage }}</span>
   </div>
 
-  <!-- Preview Image Modal (สำรองสำหรับมือถือ/iOS ที่บล็อกการดาวน์โหลดอัตโนมัติ) -->
+  <!-- Preview Image Modal -->
   <div v-if="previewImageUrl" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl text-slate-800">
       <div class="flex items-center justify-between">
@@ -221,7 +221,6 @@
           </label>
         </div>
 
-        <!-- ยอดรวมกำไรทั้งหมดของลูกค้าทุกคนตามงวดที่เลือก -->
         <div class="neu-flat p-4 rounded-2xl border border-indigo-400/30 flex flex-wrap items-center justify-between gap-4">
           <div>
             <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 block">
@@ -608,9 +607,12 @@
             <h3 class="text-xs font-bold uppercase tracking-wider flex items-center gap-2">
               <i class="fa-solid fa-clock-rotate-left text-amber-500"></i> รายการค้างชำระ / ค้างเก่า (งวด {{ currentPeriod.name }})
             </h3>
-            <p class="text-[11px] text-slate-400">หากขึ้นสถานะเกินกำหนด 3 วัน (ไม่ได้รับส่วนลด) ระบบจะดึงยอดก่อนลดมาใช้คำนวณอัตโนมัติ</p>
+            <p class="text-[11px] text-slate-400">ระบบดึงยอดค้างจากงวดก่อนหน้ามาให้อัตโนมัติเมื่อสร้างงวดใหม่ และหากขึ้นสถานะเกินกำหนด 3 วัน จะใช้ยอดก่อนลดคำนวณ</p>
           </div>
           <div class="flex items-center gap-2">
+            <button @click="syncOverduesFromPrevious" class="neu-flat px-3.5 py-1.5 rounded-xl text-xs font-bold text-amber-600">
+              <i class="fa-solid fa-arrows-rotate mr-1"></i>ดึงยอดค้างจากงวดก่อน
+            </button>
             <button @click="addOverdueRow" class="neu-flat px-3.5 py-1.5 rounded-xl text-xs font-bold text-indigo-600">+ เพิ่มยอดค้างเก่า</button>
           </div>
         </div>
@@ -867,6 +869,18 @@
           (this.currentPeriod.overdues || []).forEach(o => { if (o.customerName) names.add(o.customerName.trim()); });
           (this.currentPeriod.prizes || []).forEach(z => { if (z.customerName) names.add(z.customerName.trim()); });
         }
+        // รวมรายชื่อลูกค้าที่ค้างชำระจากงวดก่อนหน้าด้วย เพื่อให้ขึ้นในแดชบอร์ดอัตโนมัติ
+        const prev = this.getPreviousPeriod();
+        if (prev) {
+          (prev.bills || []).forEach(b => {
+            if (b.customerName && !b.isPaid && !this.isBillDeductedInPeriod(b, prev)) {
+              names.add(b.customerName.trim());
+            }
+          });
+          (prev.overdues || []).forEach(o => {
+            if (o.customerName && !o.isPaid) names.add(o.customerName.trim());
+          });
+        }
         const arr = Array.from(names);
         if (arr.length > 0 && !this.selectedCustomerBill) this.selectedCustomerBill = arr[0];
         return arr;
@@ -1005,14 +1019,90 @@
         const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
         return c ? this.toBool(c.defaultDeduct, true) : true;
       },
-      isBillDeducted(b) {
-        if (!b) return false;
+      isBillDeductedInPeriod(b, period) {
+        if (!b || !period) return false;
         if (b.customerName && !this.getCustomerDefaultDeduct(b.customerName)) return false;
-        const linkedPrizes = b.id ? (this.currentPeriod.prizes || []).filter(pz => pz.billId === b.id) : [];
+        const linkedPrizes = b.id ? (period.prizes || []).filter(pz => pz.billId === b.id) : [];
         if (linkedPrizes.length > 0) {
           return linkedPrizes.some(pz => this.toBool(pz.isDeduct, false));
         }
         return Boolean(b.isWonPrize && this.toBool(b.isDeduct, false));
+      },
+      isBillDeducted(b) {
+        return this.isBillDeductedInPeriod(b, this.currentPeriod);
+      },
+      getPreviousPeriod() {
+        const idx = this.periods.findIndex(p => p.id === this.selectedPeriodId);
+        // periods เรียงใหม่ไปเก่า (unshift) ดังนั้นงวดก่อนหน้าคือ index + 1
+        if (idx !== -1 && idx + 1 < this.periods.length) {
+          return this.periods[idx + 1];
+        }
+        return null;
+      },
+      buildAutoOverduesFromPeriod(prevPeriod) {
+        if (!prevPeriod) return [];
+        const map = {};
+        const ensure = (name) => {
+          const key = name.trim();
+          if (!map[key]) {
+            map[key] = {
+              id: 'od_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              fromPeriodName: prevPeriod.name || '',
+              customerName: key,
+              amount: 0,
+              grossAmount: 0,
+              daysOverdue: 0,
+              isPaid: false
+            };
+          }
+          return map[key];
+        };
+
+        (prevPeriod.bills || []).forEach(b => {
+          if (!b.customerName || b.isPaid || this.isBillDeductedInPeriod(b, prevPeriod)) return;
+          const n = Number(b.normalAmount) || 0;
+          const r = Number(b.runAmount) || 0;
+          const gross = n + r;
+          if (gross <= 0) return;
+          const cust = this.customers.find(x => x.name && x.name.trim() === b.customerName.trim());
+          const normDisc = cust ? (Number(cust.normalDiscount) || 0) : 0;
+          const runDisc = cust ? (Number(cust.runDiscount) || 0) : 0;
+          const net = (n * (1 - normDisc / 100)) + (r * (1 - runDisc / 100));
+          const item = ensure(b.customerName);
+          item.amount += net;
+          item.grossAmount += gross;
+        });
+
+        (prevPeriod.overdues || []).forEach(od => {
+          if (!od.customerName || od.isPaid) return;
+          const item = ensure(od.customerName);
+          item.amount += Number(od.amount) || 0;
+          item.grossAmount += this.getOverdueGrossAmount(od);
+          item.daysOverdue = Math.max(item.daysOverdue, (Number(od.daysOverdue) || 0) + 1);
+          if (od.fromPeriodName && !item.fromPeriodName) item.fromPeriodName = od.fromPeriodName;
+        });
+
+        return Object.values(map).filter(i => i.amount > 0 || i.grossAmount > 0);
+      },
+      syncOverduesFromPrevious() {
+        const prev = this.getPreviousPeriod();
+        if (!prev) {
+          this.showToast('ไม่มีงวดก่อนหน้าให้ดึงยอดค้าง');
+          return;
+        }
+        if (!this.currentPeriod.overdues) this.currentPeriod.overdues = [];
+        const existingNames = new Set(
+          this.currentPeriod.overdues.map(o => (o.customerName || '').trim())
+        );
+        const autoList = this.buildAutoOverduesFromPeriod(prev);
+        let added = 0;
+        autoList.forEach(item => {
+          if (!existingNames.has(item.customerName.trim())) {
+            this.currentPeriod.overdues.push(item);
+            added++;
+          }
+        });
+        this.showToast(added > 0 ? `ดึงยอดค้างจากงวด ${prev.name} เพิ่ม ${added} รายการแล้ว` : 'ยอดค้างจากงวดก่อนหน้าถูกดึงมาครบแล้ว');
       },
       getDeductedBillNumbers(name) {
         if (!name) return [];
@@ -1105,18 +1195,40 @@
       getCustomerOverdueSummary(customerName) {
         if (!customerName) return { total: 0, hasNoDiscount: false, details: [] };
         const target = customerName.trim();
-        const list = (this.currentPeriod?.overdues || []).filter(
+        const explicitList = (this.currentPeriod?.overdues || []).filter(
           od => od.customerName && od.customerName.trim() === target && !od.isPaid
         );
+
         let total = 0;
         let hasNoDiscount = false;
-        const details = list.map(od => {
+        const details = [];
+
+        explicitList.forEach(od => {
           const noDisc = this.isOverdueNoDiscount(od);
           if (noDisc) hasNoDiscount = true;
           const effectiveAmt = this.getEffectiveOverdueAmount(od);
           total += effectiveAmt;
-          return { ...od, noDisc, effectiveAmt };
+          details.push({ ...od, noDisc, effectiveAmt });
         });
+
+        // ถ้าในงวดปัจจุบันยังไม่มีรายการค้างเก่าของลูกค้าคนนี้ ให้ดึงยอดค้างจากงวดก่อนหน้ามาคำนวณอัตโนมัติ
+        const hasAnyRecordInCurrent = (this.currentPeriod?.overdues || []).some(
+          od => od.customerName && od.customerName.trim() === target
+        );
+        if (!hasAnyRecordInCurrent) {
+          const prev = this.getPreviousPeriod();
+          if (prev) {
+            const autoList = this.buildAutoOverduesFromPeriod(prev).filter(o => o.customerName === target);
+            autoList.forEach(od => {
+              const noDisc = this.isOverdueNoDiscount(od);
+              if (noDisc) hasNoDiscount = true;
+              const effectiveAmt = this.getEffectiveOverdueAmount(od);
+              total += effectiveAmt;
+              details.push({ ...od, noDisc, effectiveAmt });
+            });
+          }
+        }
+
         return { total, hasNoDiscount, details };
       },
       addOverdueRow() {
@@ -1452,12 +1564,23 @@
       },
       async createNewPeriod() {
         if (!this.newPeriodName) return alert('ระบุชื่องวด');
-        const created = { id: 'p_' + Date.now(), name: this.newPeriodName, bills: [], overdues: [], prizes: [] };
+        // ดึงยอดค้างเก่าจากงวดล่าสุด (index 0) มาใส่อัตโนมัติทันที
+        const latestPeriod = this.periods.length > 0 ? this.periods[0] : null;
+        const autoOverdues = this.buildAutoOverduesFromPeriod(latestPeriod);
+
+        const created = {
+          id: 'p_' + Date.now(),
+          name: this.newPeriodName,
+          bills: [],
+          overdues: autoOverdues,
+          prizes: []
+        };
         this.periods.unshift(created);
         this.selectedPeriodId = created.id;
         this.selectedProfitPeriodIds.push(created.id);
         this.newPeriodName = '';
         await this.saveToStorage();
+        this.showToast(`สร้างงวดใหม่สำเร็จ${autoOverdues.length > 0 ? ` (ยกยอดค้างมา ${autoOverdues.length} รายการ)` : ''}`);
       },
       async captureAndSaveElement(el, filename, successMsg) {
         if (!el) return;
@@ -1500,9 +1623,7 @@
                 this.showToast(successMsg);
                 return;
               }
-            } catch (shareErr) {
-              // Fallback to preview modal on mobile
-            }
+            } catch (shareErr) {}
           }
 
           const link = document.createElement('a');
