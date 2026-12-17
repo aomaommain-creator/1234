@@ -746,97 +746,105 @@
         </button>
       </div>
 
-      <div v-if="selectedPrizeCustomer" id="payout-summary-card" class="bg-white border border-slate-200 p-6 md:p-8 rounded-3xl max-w-lg mx-auto shadow-xl text-slate-800 space-y-5">
-        <div class="text-center pb-3 border-b border-slate-100">
-          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-pink-50 text-pink-500 text-2xl mb-1.5 shadow-sm">
-            🎉
+      <div v-if="selectedPrizeCustomer" id="payout-summary-card" class="bg-white border border-slate-200 p-6 md:p-8 rounded-3xl max-w-md mx-auto shadow-xl text-slate-800 space-y-5">
+        <!-- ส่วนหัว CONGRATULATIONS -->
+        <div class="text-center pb-2">
+          <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-500 via-purple-500 to-pink-500 text-white text-2xl mb-3 shadow-lg shadow-purple-500/30">
+            <i class="fa-solid fa-crown"></i>
           </div>
-          <div class="text-base font-black text-pink-500 tracking-wide">ยินดีด้วยค่ะ</div>
-          <h2 class="text-xl font-black text-slate-900 mt-0.5 break-words">คุณ {{ selectedPrizeCustomer }}</h2>
-
-          <p class="text-sm font-extrabold text-indigo-600 mt-2 leading-relaxed">
-            สรุปยอดเงินรางวัล
-          </p>
-          <p class="text-sm font-bold text-slate-600 leading-relaxed">
-            งวดประจำวันที่ {{ currentPeriod.name }}
+          <div class="text-[11px] font-extrabold text-indigo-600 tracking-[0.2em] uppercase">CONGRATULATIONS</div>
+          <h2 class="text-2xl font-black text-slate-900 mt-1 break-words">{{ selectedPrizeCustomer }}</h2>
+          <p class="text-xs font-semibold text-slate-400 mt-1">
+            สรุปยอดเงินรางวัล งวดประจำวันที่ {{ currentPeriod.name }}
           </p>
         </div>
 
-        <!-- รายการบิลที่ถูกรางวัล (เรียงตามลำดับบิลของลูกค้า) -->
+        <!-- รายการบิลที่ถูกรางวัล -->
         <div class="space-y-2.5 text-xs">
-          <div class="font-bold text-slate-500 uppercase tracking-wider">รายการบิลที่ถูกรางวัล</div>
+          <div class="font-bold text-slate-500">รายการบิลที่ถูกรางวัล:</div>
           <div v-for="(item, idx) in getCustomerPrizeCalculation(selectedPrizeCustomer).detailedItems" :key="idx"
-               class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-            <div class="font-extrabold text-slate-800 text-xs leading-relaxed">
-              ✓ บิลที่ {{ item.billIndex }} ถูก {{ item.formattedPrizeTag }}
+               class="px-4 py-3 rounded-2xl bg-slate-50/90 border border-slate-100 space-y-1">
+            <div class="flex justify-between items-center gap-2">
+              <div class="font-extrabold text-indigo-700 text-xs">
+                ✓ บิลที่ {{ item.billIndex }} ถูก {{ item.formattedPrizeTag }}
+              </div>
+              <div class="font-black text-rose-500 text-xs whitespace-nowrap">
+                +฿{{ formatNum(item.wonPrize) }}
+              </div>
             </div>
-            <div class="flex justify-between text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
-              <span>เงินรางวัลรายการนี้:</span>
-              <span class="font-bold text-emerald-600">฿{{ formatNum(item.wonPrize) }}</span>
-            </div>
-            <div class="flex justify-between text-[11px] text-slate-600">
-              <span>ยอดค่าหวยเต็ม:</span>
-              <span class="font-bold text-slate-800">฿{{ formatNum(item.billGrossCost) }}</span>
-            </div>
-            <div class="flex justify-between text-[11px] text-emerald-600">
-              <span>ส่วนลด:</span>
-              <span class="font-bold">-฿{{ formatNum(item.billDiscountAmount) }}</span>
-            </div>
-            <div class="flex justify-between text-[11px] text-indigo-700 pt-1 border-t border-slate-200/60">
-              <span>
-                ค่าหวยหักแล้ว
-                <span v-if="!item.isDeduct" class="text-amber-600 font-bold">(ไม่หัก)</span>:
+            <div class="flex justify-between items-center text-[11px] text-slate-500">
+              <span>ค่าหวยบิลนี้ (ปกติ ฿{{ formatNum(item.billGrossCost) }})</span>
+              <span class="font-semibold text-slate-600">
+                <template v-if="item.isDeduct">หักส่วนลดแล้ว: ฿{{ formatNum(item.billNetCost) }}</template>
+                <span v-else class="text-amber-600">ไม่หักค่าหวย</span>
               </span>
-              <span class="font-extrabold">฿{{ formatNum(item.billNetCost) }}</span>
             </div>
           </div>
           <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).detailedItems.length === 0"
                class="text-center text-slate-400 py-3">ไม่มีรายการรางวัล</div>
         </div>
 
-        <!-- สรุปรวมยอดเงินรางวัล & หักค่าหวย & ยอดค้างเก่า -->
-        <div class="space-y-2.5 text-xs pt-3 border-t border-slate-200">
-          <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
-            <div class="flex justify-between font-bold text-slate-800">
-              <span>ถูกรวมทั้งหมด:</span>
-              <span class="text-emerald-600">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).totalCustomerPrize) }}</span>
-            </div>
+        <!-- สรุปยอดเงินรางวัล & หักค่าหวย & ยอดค้างเก่า -->
+        <div class="space-y-2.5 text-xs pt-2 border-t border-slate-100">
+          <div class="flex justify-between items-center px-1 font-extrabold">
+            <span class="text-slate-800">รวมรางวัลทั้งหมด:</span>
+            <span class="text-indigo-600 text-sm">+฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).totalCustomerPrize) }}</span>
+          </div>
 
-            <template v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost > 0">
-              <div class="pt-1.5 border-t border-slate-200/70 flex justify-between text-slate-600">
-                <span>รวมค่าหวยบิลถูก (ก่อนลด):</span>
-                <span class="font-bold">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductGrossCost) }}</span>
-              </div>
-              <div class="flex justify-between text-emerald-600">
-                <span>หักส่วนลด:</span>
-                <span class="font-bold">-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductDiscountAmount) }}</span>
-              </div>
-              <div class="flex justify-between text-indigo-700 font-bold">
-                <span>หักค่าหวยบิลถูก (หลังลด):</span>
-                <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost) }}</span>
-              </div>
-            </template>
+          <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost > 0"
+               class="flex justify-between items-center px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-100 text-slate-600 font-semibold">
+            <span>หักค่าหวยปัจจุบัน (หักส่วนลดแล้ว):</span>
+            <span class="text-rose-500 font-bold">-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost) }}</span>
+          </div>
 
-            <div v-else-if="!getCustomerDefaultDeduct(selectedPrizeCustomer)" class="flex justify-between text-amber-600 font-semibold">
-              <span>หักค่าหวยบิลถูก:</span>
-              <span>ไม่หัก (ตามฐานลูกค้า)</span>
-            </div>
+          <div v-else-if="!getCustomerDefaultDeduct(selectedPrizeCustomer)"
+               class="flex justify-between items-center px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-100 text-amber-600 font-semibold">
+            <span>หักค่าหวยปัจจุบัน:</span>
+            <span>ไม่หัก (ตามฐานลูกค้า)</span>
+          </div>
 
-            <div class="pt-1.5 border-t border-slate-200/70 flex justify-between text-amber-600 font-semibold">
-              <span>
-                ยอดค้างเก่า
-                <span v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).hasOverdueNoDiscount" class="text-rose-600 font-bold">
-                  (เกินกำหนดไม่ได้รับส่วนลด)
-                </span>:
+          <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).overdueAmount > 0"
+               class="flex justify-between items-center px-4 py-2.5 rounded-xl bg-amber-50 border border-amber-200/80 text-amber-800 font-semibold">
+            <span>
+              หักค้างเก่างวด {{ getCustomerPrizeCalculation(selectedPrizeCustomer).overduePeriodNames || '-' }}
+              <span v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).hasOverdueNoDiscount" class="text-rose-600 font-bold">
+                (เกินกำหนดไม่ได้รับส่วนลด)
               </span>
-              <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).overdueAmount) }}</span>
-            </div>
+              <span v-else>(หักส่วนลดแล้ว)</span>:
+            </span>
+            <span class="text-amber-700 font-bold">-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).overdueAmount) }}</span>
           </div>
+        </div>
 
-          <div class="flex justify-between items-center text-sm font-black bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
-            <span class="text-slate-800">หักรับแล้ว เหลือ (โอนสุทธิ):</span>
-            <span class="text-2xl text-indigo-600">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).netPayoutToCustomer) }}</span>
+        <!-- กล่องสรุปยอดสุทธิ -->
+        <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).netPayoutToCustomer < 0"
+             class="rounded-2xl bg-gradient-to-r from-rose-500 to-pink-600 text-white p-5 text-center shadow-lg shadow-rose-500/30 space-y-1">
+          <div class="text-xs font-extrabold tracking-wide flex items-center justify-center gap-1.5">
+            <span>⚠️</span><span>ยอดคงค้างที่ลูกค้าต้องชำระเพิ่ม</span><span>⚠️</span>
           </div>
+          <div class="text-3xl font-black tracking-tight">
+            ฿{{ formatNum(Math.abs(getCustomerPrizeCalculation(selectedPrizeCustomer).netPayoutToCustomer)) }}
+          </div>
+          <div class="text-[11px] font-medium opacity-95">
+            เงินรางวัลไม่พอจ่าย กรุณาโอนเงินส่วนต่างเพิ่ม
+          </div>
+        </div>
+
+        <div v-else
+             class="rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white p-5 text-center shadow-lg shadow-emerald-500/30 space-y-1">
+          <div class="text-xs font-extrabold tracking-wide">
+            🎉 ยอดเงินรางวัลสุทธิที่โอนให้ลูกค้า 🎉
+          </div>
+          <div class="text-3xl font-black tracking-tight">
+            ฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).netPayoutToCustomer) }}
+          </div>
+          <div class="text-[11px] font-medium opacity-95">
+            หักรับค่าหวยและยอดค้างเรียบร้อยแล้ว
+          </div>
+        </div>
+
+        <div class="text-center text-[11px] text-slate-400 font-medium pt-1">
+          ขอแสดงความยินดีและขอบพระคุณที่ไว้วางใจค่ะ 🙏✨
         </div>
       </div>
     </section>
@@ -1465,6 +1473,12 @@
         const overdueAmt = odSummary.total;
         const allowDeduct = this.getCustomerDefaultDeduct(name);
 
+        const overduePeriodSet = new Set();
+        (odSummary.details || []).forEach(od => {
+          if (od.fromPeriodName) overduePeriodSet.add(od.fromPeriodName.trim());
+        });
+        const overduePeriodNames = Array.from(overduePeriodSet).join(', ');
+
         (this.currentPeriod.prizes || []).forEach(p => {
           if (p.customerName && p.customerName.trim() === name.trim()) {
             const amt = Number(p.amount) || 0;
@@ -1477,7 +1491,7 @@
             const billObj = p.billId ? periodBills.find(b => b.id === p.billId) : null;
             const billIdx = billObj ? (custBills.indexOf(billObj) + 1) : 1;
             const key = p.billId || ('special_' + (p.id || Math.random()));
-            const tag = `[${this.getPrizeTypeLabel(p.type)} = ${this.formatNum(amt)}]`;
+            const tag = `[${this.getPrizeTypeLabel(p.type)} ${this.formatNum(amt)} = ${this.formatNum(won)}]`;
 
             let billGrossCost = 0;
             let billDiscountAmount = 0;
@@ -1535,6 +1549,7 @@
           deductDiscountAmount: deductDiscountC,
           nonDeductPrize: nonDeductC,
           overdueAmount: overdueAmt,
+          overduePeriodNames: overduePeriodNames,
           hasOverdueNoDiscount: odSummary.hasNoDiscount,
           netPayoutToCustomer: totalC - deductC - overdueAmt,
           detailedItems
