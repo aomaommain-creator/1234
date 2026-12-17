@@ -730,7 +730,7 @@
       </div>
     </section>
 
-    <!-- 6. ใบสรุปโอนรางวัล / การหักรับค่าหวย -->
+    <!-- 6. ใบสรุปโอนรางวัล / การหักรับค่าหวย (ฉบับคลีน) -->
     <section v-if="currentTab === 'payout'" class="space-y-4">
       <div class="glass-panel p-4 rounded-3xl flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
@@ -744,7 +744,7 @@
         </button>
       </div>
 
-      <div v-if="selectedPrizeCustomer" id="payout-summary-card" class="bg-white border border-slate-200 p-6 md:p-8 rounded-3xl max-w-lg mx-auto shadow-xl text-slate-800 space-y-4">
+      <div v-if="selectedPrizeCustomer" id="payout-summary-card" class="bg-white border border-slate-200 p-6 md:p-8 rounded-3xl max-w-lg mx-auto shadow-xl text-slate-800 space-y-5">
         <div class="text-center pb-3 border-b border-slate-100">
           <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-pink-50 text-pink-500 text-2xl mb-1.5 shadow-sm">
             🎉
@@ -791,33 +791,7 @@
                class="text-center text-slate-400 py-3">ไม่มีรายการรางวัล</div>
         </div>
 
-        <div class="space-y-2 text-xs pt-2 border-t border-slate-100">
-          <div class="flex justify-between font-bold text-slate-700">
-            <span>ยอดรางวัลรวม:</span>
-            <span>฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).totalCustomerPrize) }}</span>
-          </div>
-
-          <template v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost > 0">
-            <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1">
-              <div class="flex justify-between text-slate-600 text-[11px]">
-                <span>ยอดค่าหวยเต็ม (บิลที่หัก):</span>
-                <span class="font-bold">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductGrossCost) }}</span>
-              </div>
-              <div class="flex justify-between text-emerald-600 text-[11px]">
-                <span>ส่วนลด (บิลที่หัก):</span>
-                <span class="font-bold">-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductDiscountAmount) }}</span>
-              </div>
-              <div class="flex justify-between text-indigo-700 font-bold pt-1 border-t border-indigo-200/60">
-                <span>ค่าหวยหักแล้ว (หักค่าหวยบิลที่ถูกรางวัล):</span>
-                <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost) }}</span>
-              </div>
-            </div>
-          </template>
-
-          <div v-if="!getCustomerDefaultDeduct(selectedPrizeCustomer)" class="flex justify-between text-amber-600 font-semibold">
-            <span>หักค่าหวยบิลที่ถูก:</span>
-            <span>ไม่หัก (ตามฐานลูกค้า)</span>
-          </div>
+        <div class="space-y-2.5 text-xs pt-2 border-t border-slate-100">
           <div class="flex justify-between text-amber-600 font-semibold">
             <span>
               ยอดค้างเก่า
@@ -827,9 +801,9 @@
             </span>
             <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).overdueAmount) }}</span>
           </div>
-          <div class="pt-2 border-t flex justify-between items-center text-sm font-black bg-indigo-50 p-3.5 rounded-2xl">
+          <div class="flex justify-between items-center text-sm font-black bg-indigo-50 p-4 rounded-2xl">
             <span class="text-slate-800">ยอดสุทธิโอน:</span>
-            <span class="text-xl text-indigo-600">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).netPayoutToCustomer) }}</span>
+            <span class="text-2xl text-indigo-600">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).netPayoutToCustomer) }}</span>
           </div>
         </div>
       </div>
@@ -1563,4 +1537,3 @@
 </script>
 </body>
 </html>
-
