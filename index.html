@@ -760,31 +760,20 @@
           </p>
         </div>
 
-        <div class="space-y-2.5 text-xs">
+        <div class="space-y-2 text-xs">
           <div class="font-bold text-slate-500 uppercase tracking-wider">รายการบิลที่ถูกรางวัล</div>
           <div v-for="(item, idx) in getCustomerPrizeCalculation(selectedPrizeCustomer).detailedItems" :key="idx"
-               class="p-3.5 rounded-2xl bg-slate-50 border border-slate-100 space-y-1.5">
+               class="p-3 rounded-2xl bg-slate-50 border border-slate-100 space-y-1">
             <div class="font-extrabold text-slate-800 text-xs leading-relaxed">
               ✓ บิลที่ {{ item.billIndex }} ถูก {{ item.formattedPrizeTag }}
             </div>
-            <div class="flex justify-between text-[11px] text-slate-600 pt-1 border-t border-slate-200/60">
+            <div class="flex justify-between text-[11px] text-slate-500">
               <span>เงินรางวัลรายการนี้:</span>
               <span class="font-bold text-emerald-600">฿{{ formatNum(item.wonPrize) }}</span>
             </div>
-            <div class="flex justify-between text-[11px] text-slate-600">
-              <span>ยอดค่าหวยเต็ม:</span>
-              <span class="font-bold text-slate-800">฿{{ formatNum(item.billGrossCost) }}</span>
-            </div>
-            <div class="flex justify-between text-[11px] text-emerald-600">
-              <span>ส่วนลด:</span>
-              <span class="font-bold">-฿{{ formatNum(item.billDiscountAmount) }}</span>
-            </div>
-            <div class="flex justify-between text-[11px] text-indigo-700 pt-1 border-t border-slate-200/60">
-              <span>
-                ค่าหวยหักแล้ว
-                <span v-if="!item.isDeduct" class="text-amber-600 font-bold">(ไม่หัก)</span>:
-              </span>
-              <span class="font-extrabold">฿{{ formatNum(item.billNetCost) }}</span>
+            <div class="flex justify-between text-[11px] text-slate-500">
+              <span>ยอดค่าหวยของบิลนี้:</span>
+              <span class="font-bold text-slate-700">฿{{ formatNum(item.billCost) }}</span>
             </div>
           </div>
           <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).detailedItems.length === 0"
@@ -796,24 +785,10 @@
             <span>ยอดรางวัลรวม:</span>
             <span>฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).totalCustomerPrize) }}</span>
           </div>
-
-          <template v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost > 0">
-            <div class="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1">
-              <div class="flex justify-between text-slate-600 text-[11px]">
-                <span>ยอดค่าหวยเต็ม (บิลที่หัก):</span>
-                <span class="font-bold">฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductGrossCost) }}</span>
-              </div>
-              <div class="flex justify-between text-emerald-600 text-[11px]">
-                <span>ส่วนลด (บิลที่หัก):</span>
-                <span class="font-bold">-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductDiscountAmount) }}</span>
-              </div>
-              <div class="flex justify-between text-indigo-700 font-bold pt-1 border-t border-indigo-200/60">
-                <span>ค่าหวยหักแล้ว (หักค่าหวยบิลที่ถูกรางวัล):</span>
-                <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost) }}</span>
-              </div>
-            </div>
-          </template>
-
+          <div v-if="getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost > 0" class="flex justify-between text-indigo-600 font-semibold">
+            <span>หักค่าหวยบิลที่ถูกรางวัล:</span>
+            <span>-฿{{ formatNum(getCustomerPrizeCalculation(selectedPrizeCustomer).deductCurrentCost) }}</span>
+          </div>
           <div v-if="!getCustomerDefaultDeduct(selectedPrizeCustomer)" class="flex justify-between text-amber-600 font-semibold">
             <span>หักค่าหวยบิลที่ถูก:</span>
             <span>ไม่หัก (ตามฐานลูกค้า)</span>
@@ -1340,7 +1315,7 @@
         this.showToast('อัปเดตสถานะชำระเงินแล้ว');
       },
       getCustomerPrizeCalculation(name) {
-        let totalC = 0, deductC = 0, deductGrossC = 0, deductDiscountC = 0, nonDeductC = 0;
+        let totalC = 0, deductC = 0, nonDeductC = 0;
         const groupedByBill = new Map();
         const periodBills = this.currentPeriod.bills || [];
         const cust = this.customers.find(x => x.name && name && x.name.trim() === name.trim());
@@ -1365,22 +1340,14 @@
             const key = p.billId || ('special_' + (p.id || Math.random()));
             const tag = `[${this.getPrizeTypeLabel(p.type)} = ${this.formatNum(amt)}]`;
 
-            let billGrossCost = 0;
-            let billDiscountAmount = 0;
             let billLotteryCost = 0;
             if (billObj) {
               const nAmt = Number(billObj.normalAmount) || 0;
               const rAmt = Number(billObj.runAmount) || 0;
-              billGrossCost = nAmt + rAmt;
-              const nDiscAmt = nAmt * (normDisc / 100);
-              const rDiscAmt = rAmt * (runDisc / 100);
-              billDiscountAmount = nDiscAmt + rDiscAmt;
-              billLotteryCost = Math.max(0, billGrossCost - billDiscountAmount);
+              billLotteryCost = (nAmt * (1 - normDisc / 100)) + (rAmt * (1 - runDisc / 100));
             }
 
             if (effectiveDeduct && billObj && !countedDeductBillIds.has(billObj.id)) {
-              deductGrossC += billGrossCost;
-              deductDiscountC += billDiscountAmount;
               deductC += billLotteryCost;
               countedDeductBillIds.add(billObj.id);
             }
@@ -1390,9 +1357,7 @@
                 billIndex: billIdx,
                 tags: [tag],
                 wonPrize: won,
-                billGrossCost: billGrossCost,
-                billDiscountAmount: billDiscountAmount,
-                billNetCost: billLotteryCost,
+                billCost: billLotteryCost,
                 isDeduct: effectiveDeduct
               });
             } else {
@@ -1408,17 +1373,13 @@
           billIndex: g.billIndex,
           formattedPrizeTag: g.tags.join(' '),
           wonPrize: g.wonPrize,
-          billGrossCost: g.billGrossCost,
-          billDiscountAmount: g.billDiscountAmount,
-          billNetCost: g.billNetCost,
+          billCost: g.billCost,
           isDeduct: g.isDeduct
         }));
 
         return {
           totalCustomerPrize: totalC,
           deductCurrentCost: deductC,
-          deductGrossCost: deductGrossC,
-          deductDiscountAmount: deductDiscountC,
           nonDeductPrize: nonDeductC,
           overdueAmount: overdueAmt,
           hasOverdueNoDiscount: odSummary.hasNoDiscount,
