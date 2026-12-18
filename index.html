@@ -1057,7 +1057,10 @@
       },
       getCustomerDefaultDeduct(name) {
         if (!name) return true;
-        const c = this.customers.find(x => x.name && x.name.trim() === name.trim());
+        const cleanName = name.trim();
+        // ล็อกชื่อลูกค้าที่ไม่หักค่าหวยเมื่อถูกรางวัล
+        if (cleanName === 'แม่ตูน' || cleanName === 'พี่ส้ม') return false;
+        const c = this.customers.find(x => x.name && x.name.trim() === cleanName);
         return c ? this.toBool(c.defaultDeduct, true) : true;
       },
       isBillDeductedInPeriod(b, period) {
@@ -1157,7 +1160,12 @@
       },
       normalizeLoadedData() {
         (this.customers || []).forEach(c => {
-          c.defaultDeduct = this.toBool(c.defaultDeduct, true);
+          const cleanName = (c.name || '').trim();
+          if (cleanName === 'แม่ตูน' || cleanName === 'พี่ส้ม') {
+            c.defaultDeduct = false;
+          } else {
+            c.defaultDeduct = this.toBool(c.defaultDeduct, true);
+          }
         });
         (this.periods || []).forEach(p => {
           (p.bills || []).forEach(b => {
