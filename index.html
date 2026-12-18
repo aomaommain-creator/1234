@@ -723,7 +723,7 @@
                   </select>
                 </td>
                 <td class="py-2.5 px-3 text-right"><input v-model.number="pz.amount" type="number" class="neu-inset w-20 p-1.5 rounded text-right font-bold outline-none"></td>
-                <td class="py-2.5 px-3 text-right font-black text-pink-500">+฿{{ formatNum(((pz.amount || 0) * (pz.bossRate || 0)) - ((pz.amount || 0) * (pz.customerRate || 0))) }}</td>
+                <td class="py-2.5 px-3 text-right font-black text-pink-500">+฿{{ formatNum(getPrizeBonus(pz)) }}</td>
                 <td class="py-2.5 px-3 text-center"><button @click="removePrizeRow(idx)" class="text-rose-400 hover:text-rose-600"><i class="fa-solid fa-trash"></i></button></td>
               </tr>
             </tbody>
@@ -958,9 +958,7 @@
         });
         salesProf = netAll - boss;
         (this.currentPeriod.prizes || []).forEach(z => {
-          const amt = Number(z.amount) || 0;
-          const bRate = Number(z.bossRate) || 0, cRate = Number(z.customerRate) || 0;
-          prizeB += Math.max(0, (amt * bRate) - (amt * cRate));
+          prizeB += this.getPrizeBonus(z);
         });
         return {
           totalGross: gross,
@@ -1000,8 +998,7 @@
             if (!z.customerName) return;
             const name = z.customerName.trim();
             if (!map[name]) map[name] = { name, salesProfit: 0, bonusProfit: 0, totalProfit: 0 };
-            const amt = Number(z.amount) || 0;
-            map[name].bonusProfit += Math.max(0, (amt * Number(z.bossRate || 0)) - (amt * Number(z.customerRate || 0)));
+            map[name].bonusProfit += this.getPrizeBonus(z);
           });
         });
         const list = Object.values(map).map(i => ({ ...i, totalProfit: i.salesProfit + i.bonusProfit }));
@@ -1045,6 +1042,13 @@
       showToast(msg) { this.toastMessage = msg; setTimeout(() => this.toastMessage = '', 3000); },
       toggleTheme() { this.isDark = !this.isDark; document.body.classList.toggle('dark-mode', this.isDark); },
       formatNum(v) { return Math.ceil(Number(v || 0)).toLocaleString('th-TH'); },
+      getPrizeBonus(pz) {
+        if (!pz || pz.type === 'RUN_TOP' || pz.type === 'RUN_BOTTOM') return 0;
+        const amt = Number(pz.amount) || 0;
+        const bRate = Number(pz.bossRate) || 0;
+        const cRate = Number(pz.customerRate) || 0;
+        return Math.max(0, (amt * bRate) - (amt * cRate));
+      },
       toBool(v, fallback = true) {
         if (v === undefined || v === null || v === '') return fallback;
         if (typeof v === 'boolean') return v;
@@ -1387,9 +1391,11 @@
         } else if (pz.type === '3_BOTTOM') {
           pz.bossRate = 100; pz.customerRate = cust?.rate3Bottom || 100;
         } else if (pz.type === 'RUN_TOP') {
-          pz.bossRate = 4; pz.customerRate = cust?.rateRunTop || 3;
+          pz.customerRate = cust?.rateRunTop || 3;
+          pz.bossRate = pz.customerRate;
         } else if (pz.type === 'RUN_BOTTOM') {
-          pz.bossRate = 5; pz.customerRate = cust?.rateRunBottom || 4;
+          pz.customerRate = cust?.rateRunBottom || 4;
+          pz.bossRate = pz.customerRate;
         } else {
           pz.bossRate = 70; pz.customerRate = cust?.rate2Digit || 60;
         }
